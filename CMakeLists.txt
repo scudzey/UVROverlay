@@ -10,9 +10,17 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(UVR_BUILD_UI "Build the Qt 6 desktop control panel executable" OFF)
 option(UVR_BUILD_TESTS "Build the GoogleTest unit test suite" ON)
+option(UVR_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
+option(UVR_ENABLE_MSVC_ANALYZE "Enable MSVC /analyze static analysis" OFF)
 
 if(MSVC)
     add_compile_options(/W4 /permissive- /Zc:__cplusplus)
+    if(UVR_WARNINGS_AS_ERRORS)
+        add_compile_options(/WX)
+    endif()
+    if(UVR_ENABLE_MSVC_ANALYZE)
+        add_compile_options(/analyze /analyze:external- /external:anglebrackets /external:W0)
+    endif()
     add_compile_definitions(NOMINMAX WIN32_LEAN_AND_MEAN)
 endif()
 

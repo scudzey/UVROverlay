@@ -16,10 +16,8 @@ class OverlayViewModel final : public QObject {
     Q_OBJECT
 
 public:
-    OverlayViewModel(
-        OverlayController& controller,
-        const IWindowEnumerator& windowEnumerator,
-        QObject* parent = nullptr);
+    OverlayViewModel(OverlayController& controller, const IWindowEnumerator& windowEnumerator,
+                     QObject* parent = nullptr);
     ~OverlayViewModel() override;
 
     std::vector<WindowInfo> enumerateWindows() const;

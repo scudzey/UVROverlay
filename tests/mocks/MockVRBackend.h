@@ -15,17 +15,11 @@ public:
         return true;
     }
 
-    void shutdown() override {
-        initialized_ = false;
-    }
+    void shutdown() override { initialized_ = false; }
 
-    bool isInitialized() const override {
-        return initialized_;
-    }
+    bool isInitialized() const override { return initialized_; }
 
-    int32_t getRecommendedAdapterIndex() const override {
-        return adapterIndex_;
-    }
+    int32_t getRecommendedAdapterIndex() const override { return adapterIndex_; }
 
     VROverlayHandle createOverlay(std::string_view key, std::string_view name) override {
         std::scoped_lock lock(mutex_);
@@ -35,11 +29,8 @@ public:
         return h;
     }
 
-    DashboardOverlayHandles createDashboardOverlay(
-        std::string_view key,
-        std::string_view friendlyName,
-        uint32_t /*widthPx*/,
-        uint32_t /*heightPx*/) override {
+    DashboardOverlayHandles createDashboardOverlay(std::string_view key, std::string_view friendlyName,
+                                                   uint32_t /*widthPx*/, uint32_t /*heightPx*/) override {
         std::scoped_lock lock(mutex_);
         const VROverlayHandle mainH = nextHandle_++;
         const VROverlayHandle thumbH = nextHandle_++;
@@ -53,18 +44,15 @@ public:
         return dashboardVisible_;
     }
 
-    std::vector<OverlayPointerEvent> pollOverlayEvents(
-        VROverlayHandle /*handle*/,
-        uint32_t /*surfaceHeightPx*/) override {
+    std::vector<OverlayPointerEvent> pollOverlayEvents(VROverlayHandle /*handle*/,
+                                                       uint32_t /*surfaceHeightPx*/) override {
         std::scoped_lock lock(mutex_);
         auto events = std::move(queuedEvents_);
         queuedEvents_.clear();
         return events;
     }
 
-    std::optional<RaycastHit> raycastOverlay(
-        VROverlayHandle handle,
-        const Pose& /*rayOriginPose*/) override {
+    std::optional<RaycastHit> raycastOverlay(VROverlayHandle handle, const Pose& /*rayOriginPose*/) override {
         std::scoped_lock lock(mutex_);
         if (auto it = raycastHits_.find(handle); it != raycastHits_.end()) {
             return it->second;

@@ -4,16 +4,12 @@
 
 namespace uvr::ui {
 
-OverlayViewModel::OverlayViewModel(
-    OverlayController& controller,
-    const IWindowEnumerator& windowEnumerator,
-    QObject* parent)
+OverlayViewModel::OverlayViewModel(OverlayController& controller, const IWindowEnumerator& windowEnumerator,
+                                   QObject* parent)
     : QObject(parent), controller_(controller), windowEnumerator_(windowEnumerator) {
     controller_.setStateChangedCallback([this](OverlayId id) {
         QMetaObject::invokeMethod(
-            this,
-            [this, id]() { emit overlayChanged(static_cast<quint64>(id)); },
-            Qt::QueuedConnection);
+            this, [this, id]() { emit overlayChanged(static_cast<quint64>(id)); }, Qt::QueuedConnection);
     });
 }
 

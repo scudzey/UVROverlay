@@ -120,11 +120,8 @@ VROverlayHandle OpenVRBackend::createOverlay(std::string_view key, std::string_v
     return static_cast<VROverlayHandle>(handle);
 }
 
-DashboardOverlayHandles OpenVRBackend::createDashboardOverlay(
-    std::string_view key,
-    std::string_view friendlyName,
-    uint32_t widthPx,
-    uint32_t heightPx) {
+DashboardOverlayHandles OpenVRBackend::createDashboardOverlay(std::string_view key, std::string_view friendlyName,
+                                                              uint32_t widthPx, uint32_t heightPx) {
     std::scoped_lock lock(impl_->mutex);
     DashboardOverlayHandles result{};
     if (!impl_->vrSystem || !vr::VROverlay()) {
@@ -154,9 +151,8 @@ DashboardOverlayHandles OpenVRBackend::createDashboardOverlay(
     overlay->SetOverlayMouseScale(mainHandle, &mouseScale);
 
     result.main = static_cast<VROverlayHandle>(mainHandle);
-    result.thumbnail = (thumbHandle != vr::k_ulOverlayHandleInvalid)
-                           ? static_cast<VROverlayHandle>(thumbHandle)
-                           : kInvalidVROverlayHandle;
+    result.thumbnail = (thumbHandle != vr::k_ulOverlayHandleInvalid) ? static_cast<VROverlayHandle>(thumbHandle)
+                                                                     : kInvalidVROverlayHandle;
     return result;
 }
 
@@ -168,9 +164,7 @@ bool OpenVRBackend::isDashboardVisible() const {
     return vr::VROverlay()->IsDashboardVisible();
 }
 
-std::vector<OverlayPointerEvent> OpenVRBackend::pollOverlayEvents(
-    VROverlayHandle handle,
-    uint32_t surfaceHeightPx) {
+std::vector<OverlayPointerEvent> OpenVRBackend::pollOverlayEvents(VROverlayHandle handle, uint32_t surfaceHeightPx) {
     std::scoped_lock lock(impl_->mutex);
     std::vector<OverlayPointerEvent> events;
     if (!impl_->vrSystem || !vr::VROverlay() || handle == kInvalidVROverlayHandle) {
@@ -221,9 +215,7 @@ std::vector<OverlayPointerEvent> OpenVRBackend::pollOverlayEvents(
     return events;
 }
 
-std::optional<RaycastHit> OpenVRBackend::raycastOverlay(
-    VROverlayHandle handle,
-    const Pose& rayOriginPose) {
+std::optional<RaycastHit> OpenVRBackend::raycastOverlay(VROverlayHandle handle, const Pose& rayOriginPose) {
     std::scoped_lock lock(impl_->mutex);
     if (!impl_->vrSystem || !vr::VROverlay() || handle == kInvalidVROverlayHandle) {
         return std::nullopt;
@@ -317,7 +309,8 @@ std::optional<Pose> OpenVRBackend::getOverlayWorldPose(VROverlayHandle handle) {
     center.v[0] = 0.5f;
     center.v[1] = 0.5f;
     vr::HmdMatrix34_t mat{};
-    if (vr::VROverlay()->GetTransformForOverlayCoordinates(ovrHandle, impl_->trackingOrigin(), center, &mat) != vr::VROverlayError_None) {
+    if (vr::VROverlay()->GetTransformForOverlayCoordinates(ovrHandle, impl_->trackingOrigin(), center, &mat) !=
+        vr::VROverlayError_None) {
         return std::nullopt;
     }
     return fromOpenVRMatrix(mat);
@@ -338,8 +331,8 @@ std::optional<Pose> OpenVRBackend::getAnchorWorldPose(TrackingAnchor anchor) {
     }
 
     std::array<vr::TrackedDevicePose_t, vr::k_unMaxTrackedDeviceCount> poses{};
-    impl_->vrSystem->GetDeviceToAbsoluteTrackingPose(
-        impl_->trackingOrigin(), 0.0f, poses.data(), static_cast<uint32_t>(poses.size()));
+    impl_->vrSystem->GetDeviceToAbsoluteTrackingPose(impl_->trackingOrigin(), 0.0f, poses.data(),
+                                                     static_cast<uint32_t>(poses.size()));
     if (!poses[idx].bPoseIsValid) {
         return std::nullopt;
     }

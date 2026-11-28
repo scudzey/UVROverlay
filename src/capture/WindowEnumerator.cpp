@@ -93,9 +93,8 @@ BOOL CALLBACK enumWindowsProc(HWND hwnd, LPARAM lParam) {
 std::vector<WindowInfo> WindowEnumerator::enumerateWindows() const {
     std::vector<WindowInfo> windows;
     EnumWindows(enumWindowsProc, reinterpret_cast<LPARAM>(&windows));
-    std::sort(windows.begin(), windows.end(), [](const WindowInfo& a, const WindowInfo& b) {
-        return a.title < b.title;
-    });
+    std::sort(windows.begin(), windows.end(),
+              [](const WindowInfo& a, const WindowInfo& b) { return a.title < b.title; });
     return windows;
 }
 

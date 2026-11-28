@@ -19,11 +19,9 @@ TEST(OpenVRMathTest, PoseRoundTripsThroughHmdMatrix34) {
     EXPECT_NEAR(restored.position.x, original.position.x, 1e-4f);
     EXPECT_NEAR(restored.position.y, original.position.y, 1e-4f);
     EXPECT_NEAR(restored.position.z, original.position.z, 1e-4f);
-    const float dot = std::abs(
-        restored.orientation.w * original.orientation.w +
-        restored.orientation.x * original.orientation.x +
-        restored.orientation.y * original.orientation.y +
-        restored.orientation.z * original.orientation.z);
+    const float dot =
+        std::abs(restored.orientation.w * original.orientation.w + restored.orientation.x * original.orientation.x +
+                 restored.orientation.y * original.orientation.y + restored.orientation.z * original.orientation.z);
     EXPECT_NEAR(dot, 1.0f, 1e-4f);
 }
 

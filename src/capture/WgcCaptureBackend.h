@@ -19,11 +19,7 @@ public:
     WgcCaptureBackend(const WgcCaptureBackend&) = delete;
     WgcCaptureBackend& operator=(const WgcCaptureBackend&) = delete;
 
-    bool startCapture(
-        WindowHandle window,
-        int targetFps,
-        FrameCallback onFrame,
-        ClosedCallback onClosed) override;
+    bool startCapture(WindowHandle window, int targetFps, FrameCallback onFrame, ClosedCallback onClosed) override;
     void stopCapture(WindowHandle window) override;
     void setTargetFps(WindowHandle window, int targetFps) override;
     void stopAll() override;

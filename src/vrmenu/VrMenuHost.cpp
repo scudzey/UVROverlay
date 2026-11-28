@@ -14,17 +14,11 @@
 namespace uvr::vrmenu {
 
 struct VrMenuHost::Impl {
-    Impl(
-        capture::D3DDeviceContext& d3dIn,
-        IVROverlayBackend& vrIn,
-        OverlayController& controllerIn,
-        const IWindowEnumerator& enumeratorIn)
-        : d3d(d3dIn),
-          vrBackend(vrIn),
-          controller(controllerIn),
+    Impl(capture::D3DDeviceContext& d3dIn, IVROverlayBackend& vrIn, OverlayController& controllerIn,
+         const IWindowEnumerator& enumeratorIn)
+        : d3d(d3dIn), vrBackend(vrIn), controller(controllerIn),
           surface(d3dIn, VrMenuState::kDefaultWidthPx, VrMenuState::kDefaultHeightPx),
-          presenter(controllerIn, enumeratorIn),
-          state(VrMenuState::kDefaultWidthPx, VrMenuState::kDefaultHeightPx) {}
+          presenter(controllerIn, enumeratorIn), state(VrMenuState::kDefaultWidthPx, VrMenuState::kDefaultHeightPx) {}
 
     void stepOnce(float dtSec) {
         if (!vrBackend.isInitialized() || !surface.isInitialized()) {
@@ -100,9 +94,8 @@ struct VrMenuHost::Impl {
             floatingPoseInitialized = false;
         };
 
-        ID3D11Texture2D* renderedTex = surface.renderFrame(ptr, dtSec, [&]() {
-            presenter.draw(state, out.activeMode, uiCbs);
-        });
+        ID3D11Texture2D* renderedTex =
+            surface.renderFrame(ptr, dtSec, [&]() { presenter.draw(state, out.activeMode, uiCbs); });
 
         if (renderedTex) {
             const TextureSubmission sub{renderedTex, surface.width(), surface.height()};
@@ -136,11 +129,8 @@ struct VrMenuHost::Impl {
     std::atomic<bool> running{false};
 };
 
-VrMenuHost::VrMenuHost(
-    capture::D3DDeviceContext& d3d,
-    IVROverlayBackend& vrBackend,
-    OverlayController& controller,
-    const IWindowEnumerator& windowEnumerator)
+VrMenuHost::VrMenuHost(capture::D3DDeviceContext& d3d, IVROverlayBackend& vrBackend, OverlayController& controller,
+                       const IWindowEnumerator& windowEnumerator)
     : impl_(std::make_unique<Impl>(d3d, vrBackend, controller, windowEnumerator)) {}
 
 VrMenuHost::~VrMenuHost() {
@@ -157,20 +147,15 @@ bool VrMenuHost::start() {
     }
 
     // 1. Register SteamVR Dashboard tab + programmatic thumbnail icon.
-    impl_->dashboardHandles = impl_->vrBackend.createDashboardOverlay(
-        "uvr.menu.dashboard",
-        "UVROverlay",
-        impl_->surface.width(),
-        impl_->surface.height());
+    impl_->dashboardHandles = impl_->vrBackend.createDashboardOverlay("uvr.menu.dashboard", "UVROverlay",
+                                                                      impl_->surface.width(), impl_->surface.height());
 
     if (impl_->dashboardHandles.thumbnail != kInvalidVROverlayHandle && impl_->surface.thumbnailTexture()) {
-        impl_->vrBackend.submitTexture(
-            impl_->dashboardHandles.thumbnail,
-            TextureSubmission{
-                impl_->surface.thumbnailTexture(),
-                impl_->surface.thumbnailSize(),
-                impl_->surface.thumbnailSize(),
-            });
+        impl_->vrBackend.submitTexture(impl_->dashboardHandles.thumbnail, TextureSubmission{
+                                                                              impl_->surface.thumbnailTexture(),
+                                                                              impl_->surface.thumbnailSize(),
+                                                                              impl_->surface.thumbnailSize(),
+                                                                          });
     }
 
     // 2. Create floating in-game quick-toggle overlay (hidden by default).

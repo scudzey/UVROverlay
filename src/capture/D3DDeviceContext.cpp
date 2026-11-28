@@ -34,33 +34,16 @@ bool D3DDeviceContext::initialize(int32_t preferredAdapterIndex, std::string& ou
     };
 
     const D3D_DRIVER_TYPE driverType = chosenAdapter ? D3D_DRIVER_TYPE_UNKNOWN : D3D_DRIVER_TYPE_HARDWARE;
-    hr = D3D11CreateDevice(
-        chosenAdapter.Get(),
-        driverType,
-        nullptr,
-        flags,
-        kFeatureLevels.data(),
-        static_cast<UINT>(kFeatureLevels.size()),
-        D3D11_SDK_VERSION,
-        &device_,
-        nullptr,
-        &context_);
+    hr = D3D11CreateDevice(chosenAdapter.Get(), driverType, nullptr, flags, kFeatureLevels.data(),
+                           static_cast<UINT>(kFeatureLevels.size()), D3D11_SDK_VERSION, &device_, nullptr, &context_);
 
 #ifdef _DEBUG
     // Retry without debug layer if D3D11 Graphics Tools optional feature is not installed.
     if (hr == DXGI_ERROR_SDK_COMPONENT_MISSING) {
         flags &= ~D3D11_CREATE_DEVICE_DEBUG;
-        hr = D3D11CreateDevice(
-            chosenAdapter.Get(),
-            driverType,
-            nullptr,
-            flags,
-            kFeatureLevels.data(),
-            static_cast<UINT>(kFeatureLevels.size()),
-            D3D11_SDK_VERSION,
-            &device_,
-            nullptr,
-            &context_);
+        hr = D3D11CreateDevice(chosenAdapter.Get(), driverType, nullptr, flags, kFeatureLevels.data(),
+                               static_cast<UINT>(kFeatureLevels.size()), D3D11_SDK_VERSION, &device_, nullptr,
+                               &context_);
     }
 #endif
 

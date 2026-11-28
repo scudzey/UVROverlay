@@ -13,11 +13,8 @@ void expectPoseNear(const Pose& a, const Pose& b, float eps = kEps) {
     EXPECT_NEAR(a.position.x, b.position.x, eps);
     EXPECT_NEAR(a.position.y, b.position.y, eps);
     EXPECT_NEAR(a.position.z, b.position.z, eps);
-    const float dot = std::abs(
-        a.orientation.w * b.orientation.w +
-        a.orientation.x * b.orientation.x +
-        a.orientation.y * b.orientation.y +
-        a.orientation.z * b.orientation.z);
+    const float dot = std::abs(a.orientation.w * b.orientation.w + a.orientation.x * b.orientation.x +
+                               a.orientation.y * b.orientation.y + a.orientation.z * b.orientation.z);
     EXPECT_NEAR(dot, 1.0f, eps);
 }
 
@@ -71,10 +68,8 @@ TEST(MathTypesTest, QuaternionContinuityAcrossNinetyAndOneEightyDegrees) {
 
         const Vec3 prevForward = transformPoint(prev, Vec3{0.0f, 0.0f, -1.0f});
         const Vec3 curForward = transformPoint(viaMatrix, Vec3{0.0f, 0.0f, -1.0f});
-        const float stepDist = std::hypot(
-            curForward.x - prevForward.x,
-            curForward.y - prevForward.y,
-            curForward.z - prevForward.z);
+        const float stepDist =
+            std::hypot(curForward.x - prevForward.x, curForward.y - prevForward.y, curForward.z - prevForward.z);
         EXPECT_LT(stepDist, 0.12f) << "Discontinuity detected at yaw=" << deg;
         prev = viaMatrix;
     }

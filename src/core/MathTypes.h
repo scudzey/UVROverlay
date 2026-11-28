@@ -62,10 +62,7 @@ Vec3 worldToLocalPoint(const Pose& frameWorld, const Vec3& worldPoint);
 
 // Computes an upright world pose distanceMeters ahead of viewerWorldPose along horizontal forward,
 // optionally shifted right/up in the viewer's horizontal frame, facing directly back toward the viewer.
-Pose computePanelPoseInFrontOfViewer(
-    const Pose& viewerWorldPose,
-    float distanceMeters,
-    float rightOffsetMeters = 0.0f,
-    float upOffsetMeters = 0.0f);
+Pose computePanelPoseInFrontOfViewer(const Pose& viewerWorldPose, float distanceMeters, float rightOffsetMeters = 0.0f,
+                                     float upOffsetMeters = 0.0f);
 
 } // namespace uvr

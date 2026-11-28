@@ -43,8 +43,7 @@ int main(int argc, char* argv[]) {
     std::string vrErr;
     if (!vrBackend.initialize(vrErr)) {
         QMessageBox::critical(
-            nullptr,
-            QStringLiteral("SteamVR / OpenVR Error"),
+            nullptr, QStringLiteral("SteamVR / OpenVR Error"),
             QStringLiteral("Failed to initialize OpenVR overlay runtime:\n%1\n\nPlease ensure SteamVR is running.")
                 .arg(QString::fromStdString(vrErr)));
         return 1;
@@ -54,8 +53,7 @@ int main(int argc, char* argv[]) {
     std::string d3dErr;
     if (!d3d.initialize(vrBackend.getRecommendedAdapterIndex(), d3dErr)) {
         QMessageBox::critical(
-            nullptr,
-            QStringLiteral("Direct3D 11 Error"),
+            nullptr, QStringLiteral("Direct3D 11 Error"),
             QStringLiteral("Failed to initialize Direct3D 11 device:\n%1").arg(QString::fromStdString(d3dErr)));
         vrBackend.shutdown();
         return 1;

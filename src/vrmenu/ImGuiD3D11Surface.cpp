@@ -118,11 +118,8 @@ bool ImGuiD3D11Surface::createDashboardThumbnail() {
             return;
         }
         // DXGI_FORMAT_B8G8R8A8_UNORM little-endian layout: B, G, R, A.
-        const uint32_t bgra =
-            static_cast<uint32_t>(b) |
-            (static_cast<uint32_t>(g) << 8) |
-            (static_cast<uint32_t>(r) << 16) |
-            (static_cast<uint32_t>(a) << 24);
+        const uint32_t bgra = static_cast<uint32_t>(b) | (static_cast<uint32_t>(g) << 8) |
+                              (static_cast<uint32_t>(r) << 16) | (static_cast<uint32_t>(a) << 24);
         pixels[static_cast<size_t>(y) * kThumbSize + static_cast<size_t>(x)] = bgra;
     };
 
@@ -220,10 +217,8 @@ void ImGuiD3D11Surface::applyVrDarkTheme() {
     c[ImGuiCol_Separator] = ImVec4(0.20f, 0.28f, 0.40f, 0.80f);
 }
 
-ID3D11Texture2D* ImGuiD3D11Surface::renderFrame(
-    const SurfacePointerInput& pointer,
-    float deltaTimeSec,
-    const std::function<void()>& drawUi) {
+ID3D11Texture2D* ImGuiD3D11Surface::renderFrame(const SurfacePointerInput& pointer, float deltaTimeSec,
+                                                const std::function<void()>& drawUi) {
     if (!initialized_ || !context_) {
         return nullptr;
     }

@@ -12,6 +12,45 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  lint-and-quality:
+    name: Lint, Formatting & Complexity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run DSM boundary and OpenVR manifest audit
+        shell: pwsh
+        run: ./scripts/check-dsm.ps1
+
+      - name: Lint PowerShell scripts (PSScriptAnalyzer)
+        shell: pwsh
+        run: |
+          if (-not (Get-Module -ListAvailable -Name PSScriptAnalyzer | Where-Object { $_.Version -eq [version]'1.24.0' })) {
+            Install-Module -Name PSScriptAnalyzer -RequiredVersion 1.24.0 -Force -Scope CurrentUser -Repository PSGallery
+          }
+          Import-Module PSScriptAnalyzer -RequiredVersion 1.24.0
+          Invoke-ScriptAnalyzer -Path scripts -Settings .PSScriptAnalyzerSettings.psd1 -Recurse -EnableExit
+
+      - name: Lint GitHub Actions workflows (actionlint)
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+          "$(go env GOPATH)/bin/actionlint"
+
+      - name: Check C++ formatting (clang-format) and complexity metrics (lizard)
+        run: |
+          python3 -m pip install --quiet clang-format==19.1.7 lizard==1.26.1
+          mapfile -t cpp_files < <(find src tests -type f \( -name '*.h' -o -name '*.hpp' -o -name '*.cpp' \) | sort)
+          clang-format --dry-run --Werror "${cpp_files[@]}"
+          python3 scripts/report-quality-metrics.py --base-ref origin/master --fail-on-regression
+
+      - name: Static analysis on pure C++20 uvr_core (clang-tidy)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang-tidy libeigen3-dev
+          clang-tidy src/core/*.cpp -- -std=c++20 -Isrc/core -isystem /usr/include/eigen3
+
   core-check:
     name: Core Tests & DSM Audit
     runs-on: windows-2022
@@ -31,7 +70,13 @@ jobs:
           $baseline = (Get-Content vcpkg.json -Raw | ConvertFrom-Json).'builtin-baseline'
           $currentHead = (git -C "$vcpkgRoot" rev-parse HEAD).Trim()
           if ($currentHead -ne $baseline) {
-            git -C "$vcpkgRoot" fetch origin $baseline
+            $PSNativeCommandUseErrorActionPreference = $false
+            git -C "$vcpkgRoot" cat-file -e "$baseline^{commit}" 2>$null
+            $hasCommit = ($LASTEXITCODE -eq 0)
+            $PSNativeCommandUseErrorActionPreference = $true
+            if (-not $hasCommit) {
+              git -C "$vcpkgRoot" fetch origin master
+            }
             git -C "$vcpkgRoot" checkout --force $baseline
           }
 
@@ -43,21 +88,21 @@ jobs:
           restore-keys: |
             vcpkg-core-x64-windows-
 
-      - name: Configure, build, and test (core-debug)
+      - name: Configure, build, and test (core-debug, /WX)
         shell: pwsh
         env:
           VCPKG_BINARY_SOURCES: clear;files,${{ runner.temp }}\vcpkg-cache,readwrite
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           New-Item -ItemType Directory -Force -Path "${{ runner.temp }}\vcpkg-cache" | Out-Null
-          cmake --preset core-debug
+          cmake --preset core-debug -DUVR_WARNINGS_AS_ERRORS=ON
           cmake --build --preset core-debug
           ctest --preset core-debug --output-on-failure
 
   full-release-verify:
     name: Full Release Build & Package Verification
     runs-on: windows-2022
-    needs: core-check
+    needs: [lint-and-quality, core-check]
     steps:
       - uses: actions/checkout@v4
 
@@ -70,7 +115,13 @@ jobs:
           $baseline = (Get-Content vcpkg.json -Raw | ConvertFrom-Json).'builtin-baseline'
           $currentHead = (git -C "$vcpkgRoot" rev-parse HEAD).Trim()
           if ($currentHead -ne $baseline) {
-            git -C "$vcpkgRoot" fetch origin $baseline
+            $PSNativeCommandUseErrorActionPreference = $false
+            git -C "$vcpkgRoot" cat-file -e "$baseline^{commit}" 2>$null
+            $hasCommit = ($LASTEXITCODE -eq 0)
+            $PSNativeCommandUseErrorActionPreference = $true
+            if (-not $hasCommit) {
+              git -C "$vcpkgRoot" fetch origin master
+            }
             git -C "$vcpkgRoot" checkout --force $baseline
           }
 
@@ -83,14 +134,14 @@ jobs:
             vcpkg-full-x64-windows-
             vcpkg-core-x64-windows-
 
-      - name: Configure, build, test, and package (full-release)
+      - name: Configure, build, test, and package (full-release, /WX)
         shell: pwsh
         env:
           VCPKG_BINARY_SOURCES: clear;files,${{ runner.temp }}\vcpkg-cache,readwrite
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           New-Item -ItemType Directory -Force -Path "${{ runner.temp }}\vcpkg-cache" | Out-Null
-          cmake --preset full-release
+          cmake --preset full-release -DUVR_WARNINGS_AS_ERRORS=ON
           cmake --build --preset full-release
           ctest --preset full-release --output-on-failure
           cpack --preset full-release
