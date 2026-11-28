@@ -1,0 +1,261 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>MainWindow</class>
+ <widget class="QMainWindow" name="MainWindow">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>780</width>
+    <height>540</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>UVROverlay</string>
+  </property>
+  <widget class="QWidget" name="centralWidget">
+   <layout class="QHBoxLayout" name="rootLayout">
+    <item>
+     <layout class="QVBoxLayout" name="leftColumn">
+      <item>
+       <layout class="QHBoxLayout" name="listButtonsLayout">
+        <item>
+         <widget class="QLabel" name="overlaysLabel">
+          <property name="text">
+           <string>Active Overlays</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <spacer name="horizontalSpacer">
+          <property name="orientation">
+           <enum>Qt::Horizontal</enum>
+          </property>
+          <property name="sizeHint" stdset="0">
+           <size>
+            <width>40</width>
+            <height>20</height>
+           </size>
+          </property>
+         </spacer>
+        </item>
+        <item>
+         <widget class="QPushButton" name="remOverlayButton">
+          <property name="maximumSize">
+           <size>
+            <width>36</width>
+            <height>16777215</height>
+           </size>
+          </property>
+          <property name="text">
+           <string>-</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="addOverlayButton">
+          <property name="maximumSize">
+           <size>
+            <width>36</width>
+            <height>16777215</height>
+           </size>
+          </property>
+          <property name="text">
+           <string>+</string>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </item>
+      <item>
+       <widget class="QListWidget" name="overlayList">
+        <property name="minimumSize">
+         <size>
+          <width>240</width>
+          <height>0</height>
+         </size>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </item>
+    <item>
+     <widget class="QGroupBox" name="settingsGroupBox">
+      <property name="title">
+       <string>Overlay Settings</string>
+      </property>
+      <layout class="QFormLayout" name="settingsForm">
+       <item row="0" column="0">
+        <widget class="QLabel" name="titleLabel">
+         <property name="text">
+          <string>Window Title</string>
+         </property>
+        </widget>
+       </item>
+       <item row="0" column="1">
+        <widget class="QLineEdit" name="titleBox">
+         <property name="readOnly">
+          <bool>true</bool>
+         </property>
+        </widget>
+       </item>
+       <item row="1" column="0">
+        <widget class="QLabel" name="trackingLabel">
+         <property name="text">
+          <string>Tracking Anchor</string>
+         </property>
+        </widget>
+       </item>
+       <item row="1" column="1">
+        <widget class="QComboBox" name="trackingSelect">
+         <item><property name="text"><string>World (Spatial)</string></property></item>
+         <item><property name="text"><string>HMD</string></property></item>
+         <item><property name="text"><string>Left Controller</string></property></item>
+         <item><property name="text"><string>Right Controller</string></property></item>
+        </widget>
+       </item>
+       <item row="2" column="0">
+        <widget class="QLabel" name="posLabel">
+         <property name="text">
+          <string>Position (m)</string>
+         </property>
+        </widget>
+       </item>
+       <item row="2" column="1">
+        <layout class="QHBoxLayout" name="posLayout">
+         <item><widget class="QLabel" name="xLbl"><property name="text"><string>X</string></property></widget></item>
+         <item><widget class="QDoubleSpinBox" name="xPosSpin"><property name="minimum"><double>-10.0</double></property><property name="maximum"><double>10.0</double></property><property name="singleStep"><double>0.05</double></property><property name="decimals"><number>3</number></property></widget></item>
+         <item><widget class="QLabel" name="yLbl"><property name="text"><string>Y</string></property></widget></item>
+         <item><widget class="QDoubleSpinBox" name="yPosSpin"><property name="minimum"><double>-10.0</double></property><property name="maximum"><double>10.0</double></property><property name="singleStep"><double>0.05</double></property><property name="decimals"><number>3</number></property></widget></item>
+         <item><widget class="QLabel" name="zLbl"><property name="text"><string>Z</string></property></widget></item>
+         <item><widget class="QDoubleSpinBox" name="zPosSpin"><property name="minimum"><double>-10.0</double></property><property name="maximum"><double>10.0</double></property><property name="singleStep"><double>0.05</double></property><property name="decimals"><number>3</number></property></widget></item>
+        </layout>
+       </item>
+       <item row="3" column="0">
+        <widget class="QLabel" name="rotXLabel">
+         <property name="text">
+          <string>Pitch (X)</string>
+         </property>
+        </widget>
+       </item>
+       <item row="3" column="1">
+        <layout class="QHBoxLayout" name="rotXLayout">
+         <item><widget class="QSlider" name="xRotationSlider"><property name="minimum"><number>-180</number></property><property name="maximum"><number>180</number></property><property name="orientation"><enum>Qt::Horizontal</enum></property></widget></item>
+         <item><widget class="QLabel" name="xRotateValueLabel"><property name="minimumSize"><size><width>40</width><height>0</height></size></property><property name="text"><string>0°</string></property></widget></item>
+        </layout>
+       </item>
+       <item row="4" column="0">
+        <widget class="QLabel" name="rotYLabel">
+         <property name="text">
+          <string>Yaw (Y)</string>
+         </property>
+        </widget>
+       </item>
+       <item row="4" column="1">
+        <layout class="QHBoxLayout" name="rotYLayout">
+         <item><widget class="QSlider" name="yRotationSlider"><property name="minimum"><number>-180</number></property><property name="maximum"><number>180</number></property><property name="orientation"><enum>Qt::Horizontal</enum></property></widget></item>
+         <item><widget class="QLabel" name="yRotateValueLabel"><property name="minimumSize"><size><width>40</width><height>0</height></size></property><property name="text"><string>0°</string></property></widget></item>
+        </layout>
+       </item>
+       <item row="5" column="0">
+        <widget class="QLabel" name="rotZLabel">
+         <property name="text">
+          <string>Roll (Z)</string>
+         </property>
+        </widget>
+       </item>
+       <item row="5" column="1">
+        <layout class="QHBoxLayout" name="rotZLayout">
+         <item><widget class="QSlider" name="zRotationSlider"><property name="minimum"><number>-180</number></property><property name="maximum"><number>180</number></property><property name="orientation"><enum>Qt::Horizontal</enum></property></widget></item>
+         <item><widget class="QLabel" name="zRotateValueLabel"><property name="minimumSize"><size><width>40</width><height>0</height></size></property><property name="text"><string>0°</string></property></widget></item>
+        </layout>
+       </item>
+       <item row="6" column="0">
+        <widget class="QLabel" name="widthLabel">
+         <property name="text">
+          <string>Width (m)</string>
+         </property>
+        </widget>
+       </item>
+       <item row="6" column="1">
+        <widget class="QDoubleSpinBox" name="widthSpin">
+         <property name="minimum"><double>0.05</double></property>
+         <property name="maximum"><double>5.0</double></property>
+         <property name="singleStep"><double>0.05</double></property>
+         <property name="value"><double>1.0</double></property>
+        </widget>
+       </item>
+       <item row="7" column="0">
+        <widget class="QLabel" name="opacityLabel">
+         <property name="text">
+          <string>Opacity</string>
+         </property>
+        </widget>
+       </item>
+       <item row="7" column="1">
+        <layout class="QHBoxLayout" name="opacityLayout">
+         <item><widget class="QSlider" name="opacitySlider"><property name="maximum"><number>100</number></property><property name="value"><number>100</number></property><property name="orientation"><enum>Qt::Horizontal</enum></property></widget></item>
+         <item><widget class="QLabel" name="opacityValueLabel"><property name="minimumSize"><size><width>40</width><height>0</height></size></property><property name="text"><string>100%</string></property></widget></item>
+        </layout>
+       </item>
+       <item row="8" column="0">
+        <widget class="QLabel" name="curvatureLabel">
+         <property name="text">
+          <string>Curvature</string>
+         </property>
+        </widget>
+       </item>
+       <item row="8" column="1">
+        <layout class="QHBoxLayout" name="curvatureLayout">
+         <item><widget class="QSlider" name="curvatureSlider"><property name="maximum"><number>100</number></property><property name="value"><number>0</number></property><property name="orientation"><enum>Qt::Horizontal</enum></property></widget></item>
+         <item><widget class="QLabel" name="curvatureValueLabel"><property name="minimumSize"><size><width>40</width><height>0</height></size></property><property name="text"><string>0%</string></property></widget></item>
+        </layout>
+       </item>
+       <item row="9" column="0">
+        <widget class="QLabel" name="rateLabel">
+         <property name="text">
+          <string>Refresh Rate</string>
+         </property>
+        </widget>
+       </item>
+       <item row="9" column="1">
+        <widget class="QComboBox" name="rateSelect">
+         <item><property name="text"><string>1 FPS</string></property></item>
+         <item><property name="text"><string>5 FPS</string></property></item>
+         <item><property name="text"><string>10 FPS</string></property></item>
+         <item><property name="text"><string>24 FPS</string></property></item>
+         <item><property name="text"><string>30 FPS</string></property></item>
+         <item><property name="text"><string>50 FPS</string></property></item>
+         <item><property name="text"><string>60 FPS</string></property></item>
+        </widget>
+       </item>
+       <item row="10" column="1">
+        <widget class="QCheckBox" name="moveLockCheck">
+         <property name="text">
+          <string>Lock Overlay Movement</string>
+         </property>
+        </widget>
+       </item>
+      </layout>
+     </widget>
+    </item>
+   </layout>
+  </widget>
+  <widget class="QMenuBar" name="menuBar">
+   <widget class="QMenu" name="menuFile">
+    <property name="title">
+     <string>File</string>
+    </property>
+    <addaction name="actionExit"/>
+   </widget>
+   <addaction name="menuFile"/>
+  </widget>
+  <action name="actionExit">
+   <property name="text">
+    <string>Exit</string>
+   </property>
+  </action>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

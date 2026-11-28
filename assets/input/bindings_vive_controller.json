@@ -1,0 +1,66 @@
+{
+  "name": "UVROverlay Default Vive Controller Bindings",
+  "controller_type": "vive_controller",
+  "bindings": {
+    "/actions/overlay": {
+      "poses": [
+        {
+          "output": "/actions/overlay/in/HandPose",
+          "path": "/user/hand/left/pose/raw"
+        },
+        {
+          "output": "/actions/overlay/in/HandPose",
+          "path": "/user/hand/right/pose/raw"
+        }
+      ],
+      "haptics": [
+        {
+          "output": "/actions/overlay/out/Haptic",
+          "path": "/user/hand/left/output/haptic"
+        },
+        {
+          "output": "/actions/overlay/out/Haptic",
+          "path": "/user/hand/right/output/haptic"
+        }
+      ],
+      "sources": [
+        {
+          "path": "/user/hand/left/input/trigger",
+          "mode": "button",
+          "inputs": { "click": { "output": "/actions/overlay/in/GrabOverlay" } }
+        },
+        {
+          "path": "/user/hand/right/input/trigger",
+          "mode": "button",
+          "inputs": { "click": { "output": "/actions/overlay/in/GrabOverlay" } }
+        },
+        {
+          "path": "/user/hand/left/input/grip",
+          "mode": "button",
+          "inputs": { "click": { "output": "/actions/overlay/in/CycleTracking" } }
+        },
+        {
+          "path": "/user/hand/right/input/grip",
+          "mode": "button",
+          "inputs": { "click": { "output": "/actions/overlay/in/CycleTracking" } }
+        },
+        {
+          "path": "/user/hand/left/input/trackpad",
+          "mode": "trackpad",
+          "inputs": {
+            "position": { "output": "/actions/overlay/in/AdjustOverlay" },
+            "click": { "output": "/actions/overlay/in/AdjustCommit" }
+          }
+        },
+        {
+          "path": "/user/hand/right/input/trackpad",
+          "mode": "trackpad",
+          "inputs": {
+            "position": { "output": "/actions/overlay/in/AdjustOverlay" },
+            "click": { "output": "/actions/overlay/in/AdjustCommit" }
+          }
+        }
+      ]
+    }
+  }
+}

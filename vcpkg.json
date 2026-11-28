@@ -1,0 +1,30 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "uvr-overlay",
+  "version-semver": "0.2.0",
+  "builtin-baseline": "ba33ef1a2fb3c6519e819cd767bb8fd1677f1323",
+  "dependencies": [
+    "eigen3",
+    "openvr",
+    "gtest"
+  ],
+  "features": {
+    "ui": {
+      "description": "Build the Qt 6 desktop control panel executable",
+      "dependencies": [
+        {
+          "name": "qtbase",
+          "default-features": false,
+          "features": [
+            "doubleconversion",
+            "gui",
+            "pcre2",
+            "png",
+            "thread",
+            "widgets"
+          ]
+        }
+      ]
+    }
+  }
+}

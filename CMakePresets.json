@@ -1,0 +1,102 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 25,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Visual Studio 17 2022",
+      "architecture": {
+        "value": "x64",
+        "strategy": "set"
+      },
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+        "VCPKG_TARGET_TRIPLET": "x64-windows"
+      }
+    },
+    {
+      "name": "core-debug",
+      "displayName": "Core + VR + Capture + Tests (Debug, fast build without Qt)",
+      "inherits": "base",
+      "cacheVariables": {
+        "UVR_BUILD_UI": "OFF",
+        "UVR_BUILD_TESTS": "ON"
+      }
+    },
+    {
+      "name": "core-release",
+      "displayName": "Core + VR + Capture + Tests (Release, fast build without Qt)",
+      "inherits": "base",
+      "cacheVariables": {
+        "UVR_BUILD_UI": "OFF",
+        "UVR_BUILD_TESTS": "ON"
+      }
+    },
+    {
+      "name": "full-debug",
+      "displayName": "Full UVROverlay App with Qt 6 UI (Debug)",
+      "inherits": "base",
+      "cacheVariables": {
+        "UVR_BUILD_UI": "ON",
+        "UVR_BUILD_TESTS": "ON",
+        "VCPKG_MANIFEST_FEATURES": "ui"
+      }
+    },
+    {
+      "name": "full-release",
+      "displayName": "Full UVROverlay App with Qt 6 UI (Release)",
+      "inherits": "base",
+      "cacheVariables": {
+        "UVR_BUILD_UI": "ON",
+        "UVR_BUILD_TESTS": "ON",
+        "VCPKG_MANIFEST_FEATURES": "ui"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "core-debug",
+      "configurePreset": "core-debug",
+      "configuration": "Debug"
+    },
+    {
+      "name": "core-release",
+      "configurePreset": "core-release",
+      "configuration": "Release"
+    },
+    {
+      "name": "full-debug",
+      "configurePreset": "full-debug",
+      "configuration": "Debug"
+    },
+    {
+      "name": "full-release",
+      "configurePreset": "full-release",
+      "configuration": "Release"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "core-debug",
+      "configurePreset": "core-debug",
+      "configuration": "Debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "full-debug",
+      "configurePreset": "full-debug",
+      "configuration": "Debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}

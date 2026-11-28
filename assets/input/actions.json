@@ -1,0 +1,60 @@
+{
+  "actions": [
+    {
+      "name": "/actions/overlay/in/HandPose",
+      "type": "pose"
+    },
+    {
+      "name": "/actions/overlay/in/GrabOverlay",
+      "type": "boolean"
+    },
+    {
+      "name": "/actions/overlay/in/CycleTracking",
+      "type": "boolean"
+    },
+    {
+      "name": "/actions/overlay/in/AdjustOverlay",
+      "type": "vector2"
+    },
+    {
+      "name": "/actions/overlay/in/AdjustCommit",
+      "type": "boolean"
+    },
+    {
+      "name": "/actions/overlay/out/Haptic",
+      "type": "vibration"
+    }
+  ],
+  "action_sets": [
+    {
+      "name": "/actions/overlay",
+      "usage": "leftright"
+    }
+  ],
+  "default_bindings": [
+    {
+      "controller_type": "vive_controller",
+      "binding_url": "bindings_vive_controller.json"
+    },
+    {
+      "controller_type": "knuckles",
+      "binding_url": "bindings_knuckles.json"
+    },
+    {
+      "controller_type": "oculus_touch",
+      "binding_url": "bindings_oculus_touch.json"
+    }
+  ],
+  "localization": [
+    {
+      "language_tag": "en_US",
+      "/actions/overlay": "UVROverlay Controls",
+      "/actions/overlay/in/HandPose": "Controller Pose",
+      "/actions/overlay/in/GrabOverlay": "Grab / Move Overlay",
+      "/actions/overlay/in/CycleTracking": "Cycle Tracking Anchor",
+      "/actions/overlay/in/AdjustOverlay": "Scale & Opacity Axis",
+      "/actions/overlay/in/AdjustCommit": "Apply Scale / Opacity Step",
+      "/actions/overlay/out/Haptic": "Hover Haptic Feedback"
+    }
+  ]
+}
