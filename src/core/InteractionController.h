@@ -41,18 +41,12 @@ using AnchorPoseLookup = std::function<std::optional<Pose>(TrackingAnchor)>;
 // Pure, deterministic VR controller interaction engine (hit-testing, grabbing, adjustments).
 class InteractionController {
 public:
-    static bool isPointInsideOverlay(
-        const Pose& overlayWorldPose,
-        float widthMeters,
-        float aspectRatio,
-        const Vec3& worldPoint,
-        float depthHalfExtentMeters = 0.10f);
+    static bool isPointInsideOverlay(const Pose& overlayWorldPose, float widthMeters, float aspectRatio,
+                                     const Vec3& worldPoint, float depthHalfExtentMeters = 0.10f);
 
-    InteractionResult update(
-        const ControllerActionState& leftHand,
-        const ControllerActionState& rightHand,
-        const std::vector<OverlayInteractionTarget>& targets,
-        const AnchorPoseLookup& lookupAnchorWorldPose);
+    InteractionResult update(const ControllerActionState& leftHand, const ControllerActionState& rightHand,
+                             const std::vector<OverlayInteractionTarget>& targets,
+                             const AnchorPoseLookup& lookupAnchorWorldPose);
 
     void reset();
 
@@ -65,14 +59,9 @@ private:
         bool prevAdjustPressed = false;
     };
 
-    void updateHand(
-        HandSide side,
-        const ControllerActionState& input,
-        HandState& hand,
-        const HandState& otherHand,
-        const std::vector<OverlayInteractionTarget>& targets,
-        const AnchorPoseLookup& lookupAnchorWorldPose,
-        InteractionResult& outResult);
+    void updateHand(HandSide side, const ControllerActionState& input, HandState& hand, const HandState& otherHand,
+                    const std::vector<OverlayInteractionTarget>& targets, const AnchorPoseLookup& lookupAnchorWorldPose,
+                    InteractionResult& outResult);
 
     HandState leftState_{};
     HandState rightState_{};

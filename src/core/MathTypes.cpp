@@ -149,11 +149,8 @@ Vec3 worldToLocalPoint(const Pose& frameWorld, const Vec3& worldPoint) {
     return fromEigen(toIsometry(frameWorld).inverse() * toEigen(worldPoint));
 }
 
-Pose computePanelPoseInFrontOfViewer(
-    const Pose& viewerWorldPose,
-    float distanceMeters,
-    float rightOffsetMeters,
-    float upOffsetMeters) {
+Pose computePanelPoseInFrontOfViewer(const Pose& viewerWorldPose, float distanceMeters, float rightOffsetMeters,
+                                     float upOffsetMeters) {
     const Vec3 forwardTip = transformPoint(viewerWorldPose, Vec3{0.0f, 0.0f, -1.0f});
     float fx = forwardTip.x - viewerWorldPose.position.x;
     float fz = forwardTip.z - viewerWorldPose.position.z;

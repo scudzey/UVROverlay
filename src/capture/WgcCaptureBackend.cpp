@@ -52,8 +52,7 @@ void tryDisableCaptureBorder(const wgc::GraphicsCaptureSession& session) {
     }
     try {
         if (winrt::Windows::Foundation::Metadata::ApiInformation::IsPropertyPresent(
-                L"Windows.Graphics.Capture.GraphicsCaptureSession",
-                L"IsBorderRequired")) {
+                L"Windows.Graphics.Capture.GraphicsCaptureSession", L"IsBorderRequired")) {
             session.IsBorderRequired(false);
         }
     } catch (...) {
@@ -71,9 +70,7 @@ wgc::GraphicsCaptureItem createCaptureItemForWindow(HWND hwnd) {
     auto interop = winrt::get_activation_factory<wgc::GraphicsCaptureItem, ::IGraphicsCaptureItemInterop>();
     wgc::GraphicsCaptureItem item{nullptr};
     winrt::check_hresult(interop->CreateForWindow(
-        hwnd,
-        winrt::guid_of<ABI::Windows::Graphics::Capture::IGraphicsCaptureItem>(),
-        winrt::put_abi(item)));
+        hwnd, winrt::guid_of<ABI::Windows::Graphics::Capture::IGraphicsCaptureItem>(), winrt::put_abi(item)));
     return item;
 }
 
@@ -194,11 +191,7 @@ struct WgcCaptureBackend::CaptureSession : public std::enable_shared_from_this<C
 
             // Only recreate the WGC frame pool when the window's content size actually changes.
             if (contentSize.Width != poolWidth || contentSize.Height != poolHeight) {
-                framePool.Recreate(
-                    winrtDevice,
-                    wgd::DirectXPixelFormat::B8G8R8A8UIntNormalized,
-                    2,
-                    contentSize);
+                framePool.Recreate(winrtDevice, wgd::DirectXPixelFormat::B8G8R8A8UIntNormalized, 2, contentSize);
                 poolWidth = contentSize.Width;
                 poolHeight = contentSize.Height;
             }
@@ -279,11 +272,8 @@ WgcCaptureBackend::~WgcCaptureBackend() {
     stopAll();
 }
 
-bool WgcCaptureBackend::startCapture(
-    WindowHandle window,
-    int targetFps,
-    FrameCallback onFrame,
-    ClosedCallback onClosed) {
+bool WgcCaptureBackend::startCapture(WindowHandle window, int targetFps, FrameCallback onFrame,
+                                     ClosedCallback onClosed) {
     if (!d3d_.isInitialized() || window == kInvalidWindowHandle) {
         return false;
     }
@@ -328,14 +318,12 @@ bool WgcCaptureBackend::startCapture(
         session->poolHeight = initialSize.Height;
 
         session->framePool = wgc::Direct3D11CaptureFramePool::CreateFreeThreaded(
-            session->winrtDevice,
-            wgd::DirectXPixelFormat::B8G8R8A8UIntNormalized,
-            2,
-            initialSize);
+            session->winrtDevice, wgd::DirectXPixelFormat::B8G8R8A8UIntNormalized, 2, initialSize);
 
         std::weak_ptr<CaptureSession> weakSession = session;
-        session->frameArrivedToken = session->framePool.FrameArrived(
-            [weakSession](const wgc::Direct3D11CaptureFramePool& sender, const winrt::Windows::Foundation::IInspectable&) {
+        session->frameArrivedToken =
+            session->framePool.FrameArrived([weakSession](const wgc::Direct3D11CaptureFramePool& sender,
+                                                          const winrt::Windows::Foundation::IInspectable&) {
                 if (auto locked = weakSession.lock()) {
                     locked->handleFrameArrived(sender);
                 }

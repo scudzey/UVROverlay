@@ -47,10 +47,8 @@ bool OpenVRInput::initialize(const std::filesystem::path& actionManifestPath, st
     return initialized_;
 }
 
-void OpenVRInput::poll(
-    vr::ETrackingUniverseOrigin origin,
-    ControllerActionState& outLeft,
-    ControllerActionState& outRight) {
+void OpenVRInput::poll(vr::ETrackingUniverseOrigin origin, ControllerActionState& outLeft,
+                       ControllerActionState& outRight) {
     outLeft = ControllerActionState{};
     outRight = ControllerActionState{};
 
@@ -61,8 +59,7 @@ void OpenVRInput::poll(
     // Throttle UpdateActionState() to at most once every 8 ms so OverlayController and VrMenuHost
     // share a coherent action snapshot instead of racing OpenVR's internal bChanged state.
     const auto now = std::chrono::steady_clock::now();
-    if (lastPollTime_.time_since_epoch().count() != 0 &&
-        (now - lastPollTime_) < std::chrono::milliseconds(8)) {
+    if (lastPollTime_.time_since_epoch().count() != 0 && (now - lastPollTime_) < std::chrono::milliseconds(8)) {
         outLeft = cachedLeft_;
         outRight = cachedRight_;
         return;
@@ -84,10 +81,8 @@ void OpenVRInput::poll(
     outRight = cachedRight_;
 }
 
-void OpenVRInput::pollHand(
-    vr::VRInputValueHandle_t handSource,
-    vr::ETrackingUniverseOrigin origin,
-    ControllerActionState& outState) {
+void OpenVRInput::pollHand(vr::VRInputValueHandle_t handSource, vr::ETrackingUniverseOrigin origin,
+                           ControllerActionState& outState) {
     vr::IVRInput* input = vr::VRInput();
     if (!input || handSource == vr::k_ulInvalidInputValueHandle) {
         return;
@@ -95,8 +90,8 @@ void OpenVRInput::pollHand(
 
     if (handPoseAction_ != vr::k_ulInvalidActionHandle) {
         vr::InputPoseActionData_t poseData{};
-        if (input->GetPoseActionDataForNextFrame(
-                handPoseAction_, origin, &poseData, sizeof(poseData), handSource) == vr::VRInputError_None &&
+        if (input->GetPoseActionDataForNextFrame(handPoseAction_, origin, &poseData, sizeof(poseData), handSource) ==
+                vr::VRInputError_None &&
             poseData.bActive && poseData.pose.bPoseIsValid) {
             outState.poseValid = true;
             outState.worldPose = fromOpenVRMatrix(poseData.pose.mDeviceToAbsoluteTracking);
@@ -105,7 +100,8 @@ void OpenVRInput::pollHand(
 
     if (grabAction_ != vr::k_ulInvalidActionHandle) {
         vr::InputDigitalActionData_t grabData{};
-        if (input->GetDigitalActionData(grabAction_, &grabData, sizeof(grabData), handSource) == vr::VRInputError_None &&
+        if (input->GetDigitalActionData(grabAction_, &grabData, sizeof(grabData), handSource) ==
+                vr::VRInputError_None &&
             grabData.bActive) {
             outState.grabHeld = grabData.bState;
         }
@@ -113,7 +109,8 @@ void OpenVRInput::pollHand(
 
     if (cycleAnchorAction_ != vr::k_ulInvalidActionHandle) {
         vr::InputDigitalActionData_t cycleData{};
-        if (input->GetDigitalActionData(cycleAnchorAction_, &cycleData, sizeof(cycleData), handSource) == vr::VRInputError_None &&
+        if (input->GetDigitalActionData(cycleAnchorAction_, &cycleData, sizeof(cycleData), handSource) ==
+                vr::VRInputError_None &&
             cycleData.bActive) {
             outState.cycleAnchorPressed = cycleData.bState;
         }
@@ -121,7 +118,8 @@ void OpenVRInput::pollHand(
 
     if (adjustAxisAction_ != vr::k_ulInvalidActionHandle) {
         vr::InputAnalogActionData_t axisData{};
-        if (input->GetAnalogActionData(adjustAxisAction_, &axisData, sizeof(axisData), handSource) == vr::VRInputError_None &&
+        if (input->GetAnalogActionData(adjustAxisAction_, &axisData, sizeof(axisData), handSource) ==
+                vr::VRInputError_None &&
             axisData.bActive) {
             outState.adjustAxis = Vec2{axisData.x, axisData.y};
         }
@@ -129,7 +127,8 @@ void OpenVRInput::pollHand(
 
     if (adjustCommitAction_ != vr::k_ulInvalidActionHandle) {
         vr::InputDigitalActionData_t commitData{};
-        if (input->GetDigitalActionData(adjustCommitAction_, &commitData, sizeof(commitData), handSource) == vr::VRInputError_None &&
+        if (input->GetDigitalActionData(adjustCommitAction_, &commitData, sizeof(commitData), handSource) ==
+                vr::VRInputError_None &&
             commitData.bActive) {
             outState.adjustPressed = commitData.bState;
         }
@@ -137,7 +136,8 @@ void OpenVRInput::pollHand(
 
     if (toggleMenuAction_ != vr::k_ulInvalidActionHandle) {
         vr::InputDigitalActionData_t menuData{};
-        if (input->GetDigitalActionData(toggleMenuAction_, &menuData, sizeof(menuData), handSource) == vr::VRInputError_None &&
+        if (input->GetDigitalActionData(toggleMenuAction_, &menuData, sizeof(menuData), handSource) ==
+                vr::VRInputError_None &&
             menuData.bActive) {
             outState.toggleMenuPressed = menuData.bState;
         }
@@ -154,13 +154,9 @@ void OpenVRInput::triggerHaptic(HandSide hand, float durationSec, float frequenc
         return;
     }
 
-    vr::VRInput()->TriggerHapticVibrationAction(
-        hapticAction_,
-        0.0f,
-        std::clamp(durationSec, 0.005f, 1.0f),
-        std::clamp(frequencyHz, 1.0f, 320.0f),
-        std::clamp(amplitude, 0.0f, 1.0f),
-        target);
+    vr::VRInput()->TriggerHapticVibrationAction(hapticAction_, 0.0f, std::clamp(durationSec, 0.005f, 1.0f),
+                                                std::clamp(frequencyHz, 1.0f, 320.0f),
+                                                std::clamp(amplitude, 0.0f, 1.0f), target);
 }
 
 } // namespace uvr::openvr

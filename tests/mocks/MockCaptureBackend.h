@@ -9,11 +9,7 @@ namespace uvr::test {
 
 class MockCaptureBackend final : public ICaptureBackend {
 public:
-    bool startCapture(
-        WindowHandle window,
-        int targetFps,
-        FrameCallback onFrame,
-        ClosedCallback onClosed) override {
+    bool startCapture(WindowHandle window, int targetFps, FrameCallback onFrame, ClosedCallback onClosed) override {
         std::scoped_lock lock(mutex_);
         if (!allowStart_) {
             return false;

@@ -77,10 +77,7 @@ void OverlayController::stepInteractionOnce() {
     vrBackend_.pollInput(leftHand, rightHand);
 
     const auto result = interaction_.update(
-        leftHand,
-        rightHand,
-        targets,
-        [this](TrackingAnchor anchor) { return vrBackend_.getAnchorWorldPose(anchor); });
+        leftHand, rightHand, targets, [this](TrackingAnchor anchor) { return vrBackend_.getAnchorWorldPose(anchor); });
 
     for (const auto& haptic : result.haptics) {
         vrBackend_.triggerHaptic(haptic.hand, haptic.durationSec, haptic.frequencyHz, haptic.amplitude);
@@ -171,8 +168,7 @@ OverlayId OverlayController::addWindowOverlay(const WindowInfo& window) {
     }
 
     const bool captureStarted = captureBackend_.startCapture(
-        window.handle,
-        initialFps,
+        window.handle, initialFps,
         [this](WindowHandle h, const CapturedFrame& frame) { handleCapturedFrame(h, frame); },
         [this](WindowHandle h) { handleWindowClosed(h); });
 
@@ -194,9 +190,8 @@ bool OverlayController::removeOverlay(OverlayId id) {
 
     {
         std::scoped_lock lock(mutex_);
-        auto it = std::find_if(entries_.begin(), entries_.end(), [id](const OverlayEntry& e) {
-            return e.state.id == id;
-        });
+        auto it =
+            std::find_if(entries_.begin(), entries_.end(), [id](const OverlayEntry& e) { return e.state.id == id; });
         if (it == entries_.end()) {
             return false;
         }
@@ -205,10 +200,9 @@ bool OverlayController::removeOverlay(OverlayId id) {
         entries_.erase(it);
 
         // Only stop capture if no other overlay is capturing the same HWND.
-        shouldStopWindowCapture = std::none_of(
-            entries_.begin(),
-            entries_.end(),
-            [windowToStop](const OverlayEntry& e) { return e.state.windowHandle == windowToStop; });
+        shouldStopWindowCapture = std::none_of(entries_.begin(), entries_.end(), [windowToStop](const OverlayEntry& e) {
+            return e.state.windowHandle == windowToStop;
+        });
     }
 
     if (shouldStopWindowCapture && windowToStop != kInvalidWindowHandle) {

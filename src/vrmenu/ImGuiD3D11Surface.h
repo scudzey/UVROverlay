@@ -42,10 +42,8 @@ public:
     uint32_t thumbnailSize() const { return kThumbSize; }
 
     // Renders one Dear ImGui frame into the next ping-pong D3D11 texture and returns it.
-    ID3D11Texture2D* renderFrame(
-        const SurfacePointerInput& pointer,
-        float deltaTimeSec,
-        const std::function<void()>& drawUi);
+    ID3D11Texture2D* renderFrame(const SurfacePointerInput& pointer, float deltaTimeSec,
+                                 const std::function<void()>& drawUi);
 
 private:
     static constexpr size_t kRingSize = 2;
