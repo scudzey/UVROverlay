@@ -56,6 +56,8 @@ jobs:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Run DSM boundary and JSON manifest audit
         shell: pwsh
@@ -99,10 +101,65 @@ jobs:
           cmake --build --preset core-debug
           ctest --preset core-debug --output-on-failure
 
+      - name: Collect src/core line coverage (OpenCppCoverage)
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          choco install opencppcoverage -y --no-progress | Out-Null
+          $occ = "C:\Program Files\OpenCppCoverage\OpenCppCoverage.exe"
+          $srcCore = (Resolve-Path "src/core").Path
+          $testExe = (Resolve-Path "build/core-debug/Debug/uvr_tests.exe").Path
+          & $occ --quiet --sources "$srcCore" --export_type "cobertura:coverage.xml" -- "$testExe"
+          python scripts/report-coverage.py --xml coverage.xml --base-ref origin/master
+
+  core-asan:
+    name: Core ASan Memory Safety
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure vcpkg and check out pinned baseline
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $vcpkgRoot = if ($env:VCPKG_ROOT) { $env:VCPKG_ROOT } else { $env:VCPKG_INSTALLATION_ROOT }
+          "VCPKG_ROOT=$vcpkgRoot" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          $baseline = (Get-Content vcpkg.json -Raw | ConvertFrom-Json).'builtin-baseline'
+          $currentHead = (git -C "$vcpkgRoot" rev-parse HEAD).Trim()
+          if ($currentHead -ne $baseline) {
+            $PSNativeCommandUseErrorActionPreference = $false
+            git -C "$vcpkgRoot" cat-file -e "$baseline^{commit}" 2>$null
+            $hasCommit = ($LASTEXITCODE -eq 0)
+            $PSNativeCommandUseErrorActionPreference = $true
+            if (-not $hasCommit) {
+              git -C "$vcpkgRoot" fetch origin master
+            }
+            git -C "$vcpkgRoot" checkout --force $baseline
+          }
+
+      - name: Restore vcpkg binary cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vcpkg-cache
+          key: vcpkg-core-x64-windows-${{ hashFiles('vcpkg.json') }}
+          restore-keys: |
+            vcpkg-core-x64-windows-
+
+      - name: Configure, build, and test under AddressSanitizer (core-asan)
+        shell: pwsh
+        env:
+          VCPKG_BINARY_SOURCES: clear;files,${{ runner.temp }}\vcpkg-cache,readwrite
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          New-Item -ItemType Directory -Force -Path "${{ runner.temp }}\vcpkg-cache" | Out-Null
+          cmake --preset core-asan -DUVR_WARNINGS_AS_ERRORS=ON
+          cmake --build --preset core-asan
+          ctest --preset core-asan --output-on-failure
+
   full-release-verify:
     name: Full Release Build & Package Verification
     runs-on: windows-2022
-    needs: [lint-and-quality, core-check]
+    needs: [lint-and-quality, core-check, core-asan]
     steps:
       - uses: actions/checkout@v4
 

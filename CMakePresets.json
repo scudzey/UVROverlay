@@ -39,6 +39,16 @@
       }
     },
     {
+      "name": "core-asan",
+      "displayName": "Core + Tests with MSVC AddressSanitizer (RelWithDebInfo, no Qt)",
+      "inherits": "base",
+      "cacheVariables": {
+        "UVR_BUILD_UI": "OFF",
+        "UVR_BUILD_TESTS": "ON",
+        "UVR_ENABLE_ASAN": "ON"
+      }
+    },
+    {
       "name": "full-debug",
       "displayName": "Full UVROverlay App with Qt 6 UI (Debug)",
       "inherits": "base",
@@ -71,6 +81,11 @@
       "configuration": "Release"
     },
     {
+      "name": "core-asan",
+      "configurePreset": "core-asan",
+      "configuration": "RelWithDebInfo"
+    },
+    {
       "name": "full-debug",
       "configurePreset": "full-debug",
       "configuration": "Debug"
@@ -94,6 +109,14 @@
       "name": "core-release",
       "configurePreset": "core-release",
       "configuration": "Release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "core-asan",
+      "configurePreset": "core-asan",
+      "configuration": "RelWithDebInfo",
       "output": {
         "outputOnFailure": true
       }
