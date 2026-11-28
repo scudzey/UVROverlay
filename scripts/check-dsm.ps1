@@ -49,7 +49,7 @@ if ($violations.Count -gt 0) {
     exit 1
 }
 
-Write-Host "DSM BOUNDARY AUDIT PASSED: all target boundaries clean." -ForegroundColor Green
+Write-Host "DSM boundaries OK: all target boundaries clean." -ForegroundColor Cyan
 
 # 6. OpenVR action-manifest semantic cross-validation (OpenVRInput.cpp <-> actions.json <-> bindings_*.json).
 $manifestErrors = @()
@@ -108,4 +108,5 @@ if ($manifestErrors.Count -gt 0) {
     exit 1
 }
 
-Write-Host "OPENVR MANIFEST AUDIT PASSED: $($codeActions.Count) actions verified across actions.json and $($actionsJson.default_bindings.Count) controller binding profiles." -ForegroundColor Green
+Write-Host "OpenVR manifest OK: $($codeActions.Count) actions verified across actions.json and $($actionsJson.default_bindings.Count) controller binding profiles." -ForegroundColor Cyan
+Write-Host "ALL AUDITS PASSED." -ForegroundColor Green

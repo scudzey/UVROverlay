@@ -146,6 +146,13 @@ def main() -> int:
 
     head_metrics = analyze_workspace(pathlib.Path(args.src_dir))
     base_metrics = analyze_git_ref(args.base_ref, args.src_dir) if args.base_ref else None
+    if args.fail_on_regression and args.base_ref and base_metrics is None:
+        print(
+            f"ERROR: Could not load base ref '{args.base_ref}' for complexity regression check "
+            "(ensure fetch-depth: 0 and that the base ref exists).",
+            file=sys.stderr,
+        )
+        return 1
 
     h_cnt, h_nloc, h_avg, h_max = summarize(head_metrics)
 

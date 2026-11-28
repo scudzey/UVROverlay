@@ -27,9 +27,10 @@ jobs:
       - name: Lint PowerShell scripts (PSScriptAnalyzer)
         shell: pwsh
         run: |
-          if (-not (Get-Module -ListAvailable -Name PSScriptAnalyzer)) {
-            Install-Module -Name PSScriptAnalyzer -Force -Scope CurrentUser -Repository PSGallery
+          if (-not (Get-Module -ListAvailable -Name PSScriptAnalyzer | Where-Object { $_.Version -eq [version]'1.24.0' })) {
+            Install-Module -Name PSScriptAnalyzer -RequiredVersion 1.24.0 -Force -Scope CurrentUser -Repository PSGallery
           }
+          Import-Module PSScriptAnalyzer -RequiredVersion 1.24.0
           Invoke-ScriptAnalyzer -Path scripts -Settings .PSScriptAnalyzerSettings.psd1 -Recurse -EnableExit
 
       - name: Lint GitHub Actions workflows (actionlint)
@@ -39,7 +40,7 @@ jobs:
 
       - name: Check C++ formatting (clang-format) and complexity metrics (lizard)
         run: |
-          python3 -m pip install --quiet clang-format==19.1.7 lizard
+          python3 -m pip install --quiet clang-format==19.1.7 lizard==1.26.1
           mapfile -t cpp_files < <(find src tests -type f \( -name '*.h' -o -name '*.hpp' -o -name '*.cpp' \) | sort)
           clang-format --dry-run --Werror "${cpp_files[@]}"
           python3 scripts/report-quality-metrics.py --base-ref origin/master --fail-on-regression
