@@ -1,0 +1,115 @@
+name: Canary Build
+
+on:
+  push:
+    branches: [master]
+    paths-ignore:
+      - 'docs/**'
+      - '*.md'
+      - '.github/ISSUE_TEMPLATE/**'
+  workflow_dispatch:
+
+concurrency:
+  group: canary-build
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  canary:
+    name: Build & Publish Rolling Canary
+    runs-on: windows-2022
+    if: "!startsWith(github.event.head_commit.message, 'chore(master): release')"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run DSM boundary and JSON manifest audit
+        shell: pwsh
+        run: ./scripts/check-dsm.ps1
+
+      - name: Configure vcpkg and ensure pinned baseline
+        shell: pwsh
+        run: |
+          $vcpkgRoot = if ($env:VCPKG_ROOT) { $env:VCPKG_ROOT } else { $env:VCPKG_INSTALLATION_ROOT }
+          "VCPKG_ROOT=$vcpkgRoot" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          $baseline = (Get-Content vcpkg.json -Raw | ConvertFrom-Json).'builtin-baseline'
+          if (-not (git -C "$vcpkgRoot" cat-file -e "$baseline^{commit}" 2>$null)) {
+            git -C "$vcpkgRoot" fetch origin
+          }
+
+      - name: Restore vcpkg binary cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vcpkg-cache
+          key: vcpkg-full-x64-windows-${{ hashFiles('vcpkg.json') }}
+          restore-keys: |
+            vcpkg-full-x64-windows-
+
+      - name: Build, test, and package (full-release)
+        shell: pwsh
+        env:
+          VCPKG_BINARY_SOURCES: clear;files,${{ runner.temp }}\vcpkg-cache,readwrite
+        run: |
+          New-Item -ItemType Directory -Force -Path "${{ runner.temp }}\vcpkg-cache" | Out-Null
+          cmake --preset full-release
+          cmake --build --preset full-release
+          ctest --preset full-release --output-on-failure
+          cpack --preset full-release
+
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $srcZip = Get-ChildItem build/full-release -Filter "UVROverlay-*-win64-portable.zip" | Select-Object -First 1
+          $canaryZip = Join-Path (Resolve-Path dist) "UVROverlay-canary-win64-portable.zip"
+          Copy-Item $srcZip.FullName $canaryZip -Force
+          ./scripts/verify-package.ps1 -ZipPath $canaryZip
+
+          $hash = (Get-FileHash $canaryZip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  UVROverlay-canary-win64-portable.zip" | Set-Content -Path "dist/SHA256SUMS.txt"
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/UVROverlay-canary-win64-portable.zip
+
+      - name: Update rolling canary pre-release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $shortSha = git rev-parse --short HEAD
+          $utcDate = (Get-Date).ToUniversalTime().ToString("yyyy-MM-dd HH:mm UTC")
+          $recentCommits = (git log -n 10 --pretty=format:"- %s (%h)") -join "`n"
+
+          $notes = @"
+          Rolling **Canary** pre-release built automatically from ``master``.
+
+          - **Commit:** ``$shortSha``
+          - **Built:** $utcDate
+          - **Verification:** DSM audit passed, full Release ``ctest`` suite passed, portable ZIP verified.
+
+          ### Recent Commits
+          $recentCommits
+          "@
+          $notes | Set-Content -Path "dist/canary-notes.md"
+
+          # Move rolling 'canary' tag to current commit
+          git tag -f canary HEAD
+          git push origin refs/tags/canary --force
+
+          $exists = $true
+          gh release view canary 2>$null | Out-Null
+          if ($LASTEXITCODE -ne 0) { $exists = $false }
+
+          if ($exists) {
+            gh release edit canary --title "UVROverlay Canary ($shortSha)" --notes-file "dist/canary-notes.md" --prerelease
+            gh release upload canary "dist/UVROverlay-canary-win64-portable.zip" "dist/SHA256SUMS.txt" --clobber
+          } else {
+            gh release create canary "dist/UVROverlay-canary-win64-portable.zip" "dist/SHA256SUMS.txt" `
+              --title "UVROverlay Canary ($shortSha)" `
+              --notes-file "dist/canary-notes.md" `
+              --prerelease
+          }

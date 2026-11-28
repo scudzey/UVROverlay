@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core-check:
+    name: Core Tests & DSM Audit
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run DSM boundary and JSON manifest audit
+        shell: pwsh
+        run: ./scripts/check-dsm.ps1
+
+      - name: Configure vcpkg and ensure pinned baseline
+        shell: pwsh
+        run: |
+          $vcpkgRoot = if ($env:VCPKG_ROOT) { $env:VCPKG_ROOT } else { $env:VCPKG_INSTALLATION_ROOT }
+          "VCPKG_ROOT=$vcpkgRoot" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          $baseline = (Get-Content vcpkg.json -Raw | ConvertFrom-Json).'builtin-baseline'
+          if (-not (git -C "$vcpkgRoot" cat-file -e "$baseline^{commit}" 2>$null)) {
+            git -C "$vcpkgRoot" fetch origin
+          }
+
+      - name: Restore vcpkg binary cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vcpkg-cache
+          key: vcpkg-core-x64-windows-${{ hashFiles('vcpkg.json') }}
+          restore-keys: |
+            vcpkg-core-x64-windows-
+
+      - name: Configure, build, and test (core-debug)
+        shell: pwsh
+        env:
+          VCPKG_BINARY_SOURCES: clear;files,${{ runner.temp }}\vcpkg-cache,readwrite
+        run: |
+          New-Item -ItemType Directory -Force -Path "${{ runner.temp }}\vcpkg-cache" | Out-Null
+          cmake --preset core-debug
+          cmake --build --preset core-debug
+          ctest --preset core-debug --output-on-failure
+
+  full-release-verify:
+    name: Full Release Build & Package Verification
+    runs-on: windows-2022
+    needs: core-check
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure vcpkg and ensure pinned baseline
+        shell: pwsh
+        run: |
+          $vcpkgRoot = if ($env:VCPKG_ROOT) { $env:VCPKG_ROOT } else { $env:VCPKG_INSTALLATION_ROOT }
+          "VCPKG_ROOT=$vcpkgRoot" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          $baseline = (Get-Content vcpkg.json -Raw | ConvertFrom-Json).'builtin-baseline'
+          if (-not (git -C "$vcpkgRoot" cat-file -e "$baseline^{commit}" 2>$null)) {
+            git -C "$vcpkgRoot" fetch origin
+          }
+
+      - name: Restore vcpkg binary cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vcpkg-cache
+          key: vcpkg-full-x64-windows-${{ hashFiles('vcpkg.json') }}
+          restore-keys: |
+            vcpkg-full-x64-windows-
+            vcpkg-core-x64-windows-
+
+      - name: Configure, build, test, and package (full-release)
+        shell: pwsh
+        env:
+          VCPKG_BINARY_SOURCES: clear;files,${{ runner.temp }}\vcpkg-cache,readwrite
+        run: |
+          New-Item -ItemType Directory -Force -Path "${{ runner.temp }}\vcpkg-cache" | Out-Null
+          cmake --preset full-release
+          cmake --build --preset full-release
+          ctest --preset full-release --output-on-failure
+          cpack --preset full-release
+          $zip = Get-ChildItem build/full-release -Filter "UVROverlay-*-win64-portable.zip" | Select-Object -First 1
+          ./scripts/verify-package.ps1 -ZipPath $zip.FullName
+
+      - name: Upload PR portable build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: UVROverlay-pr-win64-portable
+          path: build/full-release/UVROverlay-*-win64-portable.zip
+          retention-days: 7

@@ -1,5 +1,8 @@
 cmake_minimum_required(VERSION 3.25)
-project(UVROverlay VERSION 0.3.0 LANGUAGES CXX)
+if(POLICY CMP0207)
+    cmake_policy(SET CMP0207 NEW)
+endif()
+project(UVROverlay VERSION 0.3.0 LANGUAGES CXX) # x-release-please-version
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -97,15 +100,21 @@ target_link_libraries(uvr_vrmenu
 )
 
 # ---------------------------------------------------------------------------
-# 5. UVROverlay: Qt 6 Widgets Desktop UI & Composition Root
+# 5. UVROverlay: Qt 6 Widgets Desktop UI, Composition Root & Packaging
 # ---------------------------------------------------------------------------
 if(UVR_BUILD_UI)
     find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets)
     qt_standard_project_setup()
 
+    configure_file(
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/app/UVROverlay.rc.in"
+        "${CMAKE_CURRENT_BINARY_DIR}/UVROverlay.rc"
+        @ONLY
+    )
+
     qt_add_executable(UVROverlay WIN32
         src/app/main.cpp
-        src/app/UVROverlay.rc
+        "${CMAKE_CURRENT_BINARY_DIR}/UVROverlay.rc"
         src/ui/OverlayViewModel.h
         src/ui/OverlayViewModel.cpp
         src/ui/MainWindow.h
@@ -114,6 +123,9 @@ if(UVR_BUILD_UI)
         src/ui/WindowSelectDialog.h
         src/ui/WindowSelectDialog.cpp
         src/ui/WindowSelectDialog.ui
+    )
+    target_compile_definitions(UVROverlay PRIVATE
+        UVR_APP_VERSION="${PROJECT_VERSION}"
     )
     target_include_directories(UVROverlay PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/src/ui"
@@ -128,7 +140,7 @@ if(UVR_BUILD_UI)
         Qt6::Widgets
     )
 
-    # Deploy OpenVR IVRInput manifests alongside the executable
+    # Deploy OpenVR IVRInput manifests alongside the executable for local runs
     add_custom_command(TARGET UVROverlay POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_directory
             "${CMAKE_CURRENT_SOURCE_DIR}/assets/input"
@@ -136,16 +148,82 @@ if(UVR_BUILD_UI)
         COMMENT "Deploying OpenVR IVRInput action manifests"
     )
 
-    # Deploy Qt 6 Windows platform plugin (qwindows/qwindowsd) when built via vcpkg
+    # Deploy Qt 6 Windows platform & style plugins when built via vcpkg
     if(DEFINED VCPKG_INSTALLED_DIR AND DEFINED VCPKG_TARGET_TRIPLET)
+        set(UVR_VCPKG_ROOT "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}")
         add_custom_command(TARGET UVROverlay POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:UVROverlay>/platforms"
+            COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:UVROverlay>/styles"
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                "$<IF:$<CONFIG:Debug>,${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/debug/Qt6/plugins/platforms/qwindowsd.dll,${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/Qt6/plugins/platforms/qwindows.dll>"
+                "$<IF:$<CONFIG:Debug>,${UVR_VCPKG_ROOT}/debug/Qt6/plugins/platforms/qwindowsd.dll,${UVR_VCPKG_ROOT}/Qt6/plugins/platforms/qwindows.dll>"
                 "$<TARGET_FILE_DIR:UVROverlay>/platforms/"
-            COMMENT "Deploying Qt 6 Windows platform plugin"
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "$<IF:$<CONFIG:Debug>,${UVR_VCPKG_ROOT}/debug/Qt6/plugins/styles/qmodernwindowsstyled.dll,${UVR_VCPKG_ROOT}/Qt6/plugins/styles/qmodernwindowsstyle.dll>"
+                "$<TARGET_FILE_DIR:UVROverlay>/styles/"
+            COMMENT "Deploying Qt 6 Windows platform and style plugins"
         )
     endif()
+
+    # -----------------------------------------------------------------------
+    # Self-contained Windows portable distribution rules (CMake install + CPack)
+    # -----------------------------------------------------------------------
+    set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION ".")
+    set(CMAKE_INSTALL_UCRT_LIBRARIES FALSE)
+    include(InstallRequiredSystemLibraries)
+
+    if(DEFINED VCPKG_INSTALLED_DIR AND DEFINED VCPKG_TARGET_TRIPLET)
+        set(UVR_RUNTIME_SEARCH_DIRS
+            "$<IF:$<CONFIG:Debug>,${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/debug/bin,${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin>"
+        )
+    else()
+        set(UVR_RUNTIME_SEARCH_DIRS "")
+    endif()
+
+    install(TARGETS UVROverlay
+        RUNTIME_DEPENDENCY_SET uvr_runtime_deps
+        RUNTIME DESTINATION "."
+    )
+    install(RUNTIME_DEPENDENCY_SET uvr_runtime_deps
+        DESTINATION "."
+        PRE_EXCLUDE_REGEXES
+            "api-ms-.*"
+            "ext-ms-.*"
+            "hvsifiletrust\\.dll"
+            "pdmutilities\\.dll"
+            "azureattest.*"
+        POST_EXCLUDE_REGEXES
+            ".*[Ss][Yy][Ss][Tt][Ee][Mm]32/.*\\.dll"
+            ".*[Ww][Ii][Nn][Dd][Oo][Ww][Ss]/.*\\.dll"
+        DIRECTORIES ${UVR_RUNTIME_SEARCH_DIRS}
+    )
+
+    if(DEFINED VCPKG_INSTALLED_DIR AND DEFINED VCPKG_TARGET_TRIPLET)
+        install(FILES
+            "$<IF:$<CONFIG:Debug>,${UVR_VCPKG_ROOT}/debug/Qt6/plugins/platforms/qwindowsd.dll,${UVR_VCPKG_ROOT}/Qt6/plugins/platforms/qwindows.dll>"
+            DESTINATION "platforms"
+        )
+        install(FILES
+            "$<IF:$<CONFIG:Debug>,${UVR_VCPKG_ROOT}/debug/Qt6/plugins/styles/qmodernwindowsstyled.dll,${UVR_VCPKG_ROOT}/Qt6/plugins/styles/qmodernwindowsstyle.dll>"
+            DESTINATION "styles"
+        )
+    endif()
+
+    install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/assets/input"
+        DESTINATION "assets"
+    )
+    install(FILES
+        "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE"
+        "${CMAKE_CURRENT_SOURCE_DIR}/README.md"
+        DESTINATION "."
+    )
+
+    set(CPACK_GENERATOR "ZIP")
+    set(CPACK_PACKAGE_NAME "UVROverlay")
+    set(CPACK_PACKAGE_VENDOR "UVROverlay")
+    set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
+    set(CPACK_PACKAGE_FILE_NAME "UVROverlay-v${PROJECT_VERSION}-win64-portable")
+    set(CPACK_INCLUDE_TOPLEVEL_DIRECTORY ON)
+    include(CPack)
 endif()
 
 # ---------------------------------------------------------------------------

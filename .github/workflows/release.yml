@@ -1,0 +1,93 @@
+name: Release
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release-please:
+    name: Update Release PR / Create Tag
+    runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@v4
+        id: release
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  publish-release-binary:
+    name: Build & Publish Stable Windows ZIP
+    runs-on: windows-2022
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+
+      - name: Run DSM boundary and JSON manifest audit
+        shell: pwsh
+        run: ./scripts/check-dsm.ps1
+
+      - name: Configure vcpkg and ensure pinned baseline
+        shell: pwsh
+        run: |
+          $vcpkgRoot = if ($env:VCPKG_ROOT) { $env:VCPKG_ROOT } else { $env:VCPKG_INSTALLATION_ROOT }
+          "VCPKG_ROOT=$vcpkgRoot" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          $baseline = (Get-Content vcpkg.json -Raw | ConvertFrom-Json).'builtin-baseline'
+          if (-not (git -C "$vcpkgRoot" cat-file -e "$baseline^{commit}" 2>$null)) {
+            git -C "$vcpkgRoot" fetch origin
+          }
+
+      - name: Restore vcpkg binary cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vcpkg-cache
+          key: vcpkg-full-x64-windows-${{ hashFiles('vcpkg.json') }}
+          restore-keys: |
+            vcpkg-full-x64-windows-
+
+      - name: Build, test, and package (full-release)
+        shell: pwsh
+        env:
+          VCPKG_BINARY_SOURCES: clear;files,${{ runner.temp }}\vcpkg-cache,readwrite
+        run: |
+          New-Item -ItemType Directory -Force -Path "${{ runner.temp }}\vcpkg-cache" | Out-Null
+          cmake --preset full-release
+          cmake --build --preset full-release
+          ctest --preset full-release --output-on-failure
+          cpack --preset full-release
+
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $tag = "${{ needs.release-please.outputs.tag_name }}"
+          $srcZip = Get-ChildItem build/full-release -Filter "UVROverlay-*-win64-portable.zip" | Select-Object -First 1
+          $releaseZipName = "UVROverlay-$tag-win64-portable.zip"
+          $releaseZip = Join-Path (Resolve-Path dist) $releaseZipName
+          Copy-Item $srcZip.FullName $releaseZip -Force
+          ./scripts/verify-package.ps1 -ZipPath $releaseZip
+
+          $hash = (Get-FileHash $releaseZip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $releaseZipName" | Set-Content -Path "dist/SHA256SUMS.txt"
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/UVROverlay-*.zip
+
+      - name: Upload portable ZIP and checksums to GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ needs.release-please.outputs.tag_name }}"
+          gh release upload $tag "dist/UVROverlay-$tag-win64-portable.zip" "dist/SHA256SUMS.txt" --clobber

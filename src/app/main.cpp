@@ -35,7 +35,7 @@ int main(int argc, char* argv[]) {
 
     QApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("UVROverlay"));
-    app.setApplicationVersion(QStringLiteral("0.3.0"));
+    app.setApplicationVersion(QStringLiteral(UVR_APP_VERSION));
 
     const auto manifestPath = getExecutableDirectory() / "assets" / "input" / "actions.json";
 

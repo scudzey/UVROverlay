@@ -22,7 +22,7 @@
     },
     {
       "name": "core-debug",
-      "displayName": "Core + VR + Capture + Tests (Debug, fast build without Qt)",
+      "displayName": "Core + VR + Capture + VRMenu + Tests (Debug, no Qt)",
       "inherits": "base",
       "cacheVariables": {
         "UVR_BUILD_UI": "OFF",
@@ -31,7 +31,7 @@
     },
     {
       "name": "core-release",
-      "displayName": "Core + VR + Capture + Tests (Release, fast build without Qt)",
+      "displayName": "Core + VR + Capture + VRMenu + Tests (Release, no Qt)",
       "inherits": "base",
       "cacheVariables": {
         "UVR_BUILD_UI": "OFF",
@@ -91,12 +91,40 @@
       }
     },
     {
+      "name": "core-release",
+      "configurePreset": "core-release",
+      "configuration": "Release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
       "name": "full-debug",
       "configurePreset": "full-debug",
       "configuration": "Debug",
       "output": {
         "outputOnFailure": true
       }
+    },
+    {
+      "name": "full-release",
+      "configurePreset": "full-release",
+      "configuration": "Release",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ],
+  "packagePresets": [
+    {
+      "name": "full-release",
+      "configurePreset": "full-release",
+      "configurations": [
+        "Release"
+      ],
+      "generators": [
+        "ZIP"
+      ]
     }
   ]
 }
