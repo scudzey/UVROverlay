@@ -73,5 +73,24 @@ TEST(OverlayControllerTest, ClosedWindowAutomaticallyRemovesOverlay) {
     EXPECT_EQ(vr.destroyedHandles_.size(), 1u);
 }
 
+TEST(OverlayControllerTest, IdleStepSkipsVrInputPollingWhenNoVisibleOverlays) {
+    test::MockVRBackend vr;
+    test::MockCaptureBackend capture;
+    OverlayController controller(vr, capture);
+
+    controller.stepInteractionOnce();
+    EXPECT_EQ(vr.pollInputCount_, 0);
+
+    const OverlayId id = controller.addWindowOverlay(WindowInfo{55, L"Terminal", L"wt.exe"});
+    ASSERT_NE(id, kInvalidOverlayId);
+
+    controller.stepInteractionOnce();
+    EXPECT_EQ(vr.pollInputCount_, 1);
+
+    EXPECT_TRUE(controller.setVisible(id, false));
+    controller.stepInteractionOnce();
+    EXPECT_EQ(vr.pollInputCount_, 1);
+}
+
 } // namespace
 } // namespace uvr

@@ -82,6 +82,7 @@ public:
 
     void pollInput(ControllerActionState& outLeft, ControllerActionState& outRight) override {
         std::scoped_lock lock(mutex_);
+        ++pollInputCount_;
         outLeft = leftInput_;
         outRight = rightInput_;
     }
@@ -113,6 +114,7 @@ public:
     std::vector<VROverlayHandle> destroyedHandles_;
     std::vector<RecordedHaptic> haptics_;
     int textureSubmitCount_ = 0;
+    int pollInputCount_ = 0;
 };
 
 } // namespace uvr::test

@@ -18,12 +18,21 @@ void OverlayController::start(std::chrono::milliseconds pollInterval) {
         return;
     }
     pollThread_ = std::jthread([this, pollInterval](std::stop_token stoken) {
+        constexpr auto kIdlePollInterval = std::chrono::milliseconds(100);
         std::unique_lock<std::mutex> lock(stopMutex_);
         while (!stoken.stop_requested()) {
             lock.unlock();
             stepInteractionOnce();
+            bool hasVisibleOverlay = false;
+            {
+                std::scoped_lock stateLock(mutex_);
+                hasVisibleOverlay = std::any_of(entries_.begin(), entries_.end(), [](const OverlayEntry& e) {
+                    return e.state.visible && e.vrHandle != kInvalidVROverlayHandle;
+                });
+            }
             lock.lock();
-            stopCv_.wait_for(lock, stoken, pollInterval, [] { return false; });
+            const auto sleepDuration = hasVisibleOverlay ? pollInterval : kIdlePollInterval;
+            stopCv_.wait_for(lock, stoken, sleepDuration, [] { return false; });
         }
     });
 }
@@ -44,11 +53,7 @@ void OverlayController::stepInteractionOnce() {
         return;
     }
 
-    ControllerActionState leftHand{};
-    ControllerActionState rightHand{};
-    vrBackend_.pollInput(leftHand, rightHand);
-
-    // Snapshot targets under lock, then query world poses & run pure interaction math.
+    // Snapshot visible overlays first; skip SteamVR IVRInput polling completely when idle.
     std::vector<OverlayInteractionTarget> targets;
     {
         std::scoped_lock lock(mutex_);
@@ -66,6 +71,10 @@ void OverlayController::stepInteractionOnce() {
     if (targets.empty()) {
         return;
     }
+
+    ControllerActionState leftHand{};
+    ControllerActionState rightHand{};
+    vrBackend_.pollInput(leftHand, rightHand);
 
     const auto result = interaction_.update(
         leftHand,
@@ -159,6 +168,8 @@ OverlayId OverlayController::addWindowOverlay(const WindowInfo& window) {
         return kInvalidOverlayId;
     }
 
+    // Wake polling thread promptly if it was in low-power idle backoff.
+    stopCv_.notify_all();
     notifyStateChanged(assignedId);
     return assignedId;
 }
@@ -378,6 +389,9 @@ bool OverlayController::setVisible(OverlayId id, bool visible) {
         }
         entry->state.visible = visible;
         pushParamsLocked(*entry);
+    }
+    if (visible) {
+        stopCv_.notify_all();
     }
     notifyStateChanged(id);
     return true;
