@@ -134,14 +134,18 @@ TEST(UserJourneyTest, FloatingMenuRaycastGimbalSafeRotationAndRecenterJourney) {
     EXPECT_TRUE(aimOut.suppressWorldInteraction);
     controller.setInputSuppressed(aimOut.suppressWorldInteraction);
 
-    const auto poseBeforeSuppressedGrab = controller.getOverlaySnapshot(id)->pose;
+    const auto snapBeforeSuppressedGrab = controller.getOverlaySnapshot(id);
+    ASSERT_TRUE(snapBeforeSuppressedGrab.has_value());
+    const auto poseBeforeSuppressedGrab = snapBeforeSuppressedGrab->pose;
     vr.rightInput_.poseValid = true;
     vr.rightInput_.worldPose = poseBeforeSuppressedGrab;
     vr.rightInput_.grabHeld = true;
     controller.stepInteractionOnce();
     vr.rightInput_.worldPose.position.x += 0.5f;
     controller.stepInteractionOnce();
-    EXPECT_NEAR(controller.getOverlaySnapshot(id)->pose.position.x, poseBeforeSuppressedGrab.position.x, 1e-4f);
+    const auto snapAfterSuppressedGrab = controller.getOverlaySnapshot(id);
+    ASSERT_TRUE(snapAfterSuppressedGrab.has_value());
+    EXPECT_NEAR(snapAfterSuppressedGrab->pose.position.x, poseBeforeSuppressedGrab.position.x, 1e-4f);
 
     controller.setInputSuppressed(false);
 
