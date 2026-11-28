@@ -127,7 +127,13 @@ jobs:
           $baseline = (Get-Content vcpkg.json -Raw | ConvertFrom-Json).'builtin-baseline'
           $currentHead = (git -C "$vcpkgRoot" rev-parse HEAD).Trim()
           if ($currentHead -ne $baseline) {
-            git -C "$vcpkgRoot" fetch origin $baseline
+            $PSNativeCommandUseErrorActionPreference = $false
+            git -C "$vcpkgRoot" cat-file -e "$baseline^{commit}" 2>$null
+            $hasCommit = ($LASTEXITCODE -eq 0)
+            $PSNativeCommandUseErrorActionPreference = $true
+            if (-not $hasCommit) {
+              git -C "$vcpkgRoot" fetch origin master
+            }
             git -C "$vcpkgRoot" checkout --force $baseline
           }
 
