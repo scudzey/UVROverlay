@@ -70,9 +70,29 @@ try {
         exit 1
     }
 
+    # Execute the extracted portable binary in headless --smoke-test mode to verify real DLL loading,
+    # Qt platform plugin initialization, action manifest lookup, and D3D11 WARP initialization.
+    $smokeProc = Start-Process -FilePath $exe.FullName -ArgumentList "--smoke-test" -WorkingDirectory $pkgDir -Wait -PassThru -NoNewWindow
+    if ($smokeProc.ExitCode -ne 0) {
+        Write-Host "PACKAGE VERIFICATION FAILED — UVROverlay.exe --smoke-test exited with code $($smokeProc.ExitCode)" -ForegroundColor Red
+        exit 1
+    }
+
     $allFiles = Get-ChildItem -Path $pkgDir -Recurse -File
     $zipSizeMb = [math]::Round((Get-Item $ZipPath).Length / 1MB, 2)
-    Write-Host "PACKAGE VERIFIED OK: $ZipPath ($zipSizeMb MB, $($allFiles.Count) files)" -ForegroundColor Green
+    Write-Host "PACKAGE VERIFIED OK: $ZipPath ($zipSizeMb MB, $($allFiles.Count) files, --smoke-test PASS)" -ForegroundColor Green
+
+    if ($env:GITHUB_STEP_SUMMARY) {
+        $zipName = Split-Path -Leaf $ZipPath
+        @(
+            '## Portable Package Verification'
+            ''
+            '| Artifact | Size | Files | `--smoke-test` |'
+            '|---|---:|---:|---|'
+            "| ``$zipName`` | $zipSizeMb MB | $($allFiles.Count) | PASS (exit 0) |"
+            ''
+        ) | Add-Content -Path $env:GITHUB_STEP_SUMMARY -Encoding utf8
+    }
 } finally {
     if (Test-Path $extractRoot) {
         Remove-Item -Recurse -Force $extractRoot

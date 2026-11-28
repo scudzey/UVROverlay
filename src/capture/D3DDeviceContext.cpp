@@ -53,7 +53,47 @@ bool D3DDeviceContext::initialize(int32_t preferredAdapterIndex, std::string& ou
         return false;
     }
 
-    hr = device_.As(&dxgiDevice_);
+    return finalizeDevice(outError);
+}
+
+bool D3DDeviceContext::initializeWarp(std::string& outError) {
+    shutdown();
+
+    UINT flags = D3D11_CREATE_DEVICE_BGRA_SUPPORT;
+#ifdef _DEBUG
+    flags |= D3D11_CREATE_DEVICE_DEBUG;
+#endif
+
+    constexpr std::array<D3D_FEATURE_LEVEL, 3> kFeatureLevels = {
+        D3D_FEATURE_LEVEL_11_1,
+        D3D_FEATURE_LEVEL_11_0,
+        D3D_FEATURE_LEVEL_10_1,
+    };
+
+    HRESULT hr =
+        D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_WARP, nullptr, flags, kFeatureLevels.data(),
+                          static_cast<UINT>(kFeatureLevels.size()), D3D11_SDK_VERSION, &device_, nullptr, &context_);
+
+#ifdef _DEBUG
+    if (hr == DXGI_ERROR_SDK_COMPONENT_MISSING) {
+        flags &= ~D3D11_CREATE_DEVICE_DEBUG;
+        hr = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_WARP, nullptr, flags, kFeatureLevels.data(),
+                               static_cast<UINT>(kFeatureLevels.size()), D3D11_SDK_VERSION, &device_, nullptr,
+                               &context_);
+    }
+#endif
+
+    if (FAILED(hr) || !device_ || !context_) {
+        outError = "D3D11CreateDevice (WARP) failed (HRESULT=" + std::to_string(static_cast<long>(hr)) + ").";
+        shutdown();
+        return false;
+    }
+
+    return finalizeDevice(outError);
+}
+
+bool D3DDeviceContext::finalizeDevice(std::string& outError) {
+    const HRESULT hr = device_.As(&dxgiDevice_);
     if (FAILED(hr) || !dxgiDevice_) {
         outError = "Failed to query IDXGIDevice from ID3D11Device.";
         shutdown();

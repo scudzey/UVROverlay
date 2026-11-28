@@ -12,6 +12,6 @@
 - [ ] `ctest` passes cleanly in Release / Debug.
 
 ## Hardware-in-the-Loop VR Acceptance (Tier 3)
-<!-- Required when modifying src/capture/, src/vr/, src/vrmenu/, or src/ui/. Mark N/A for pure CI/docs/core refactors. -->
-- [ ] Verified in live SteamVR session (or N/A — explain why):
+<!-- Required when modifying src/capture/, src/vr/, src/vrmenu/, or src/ui/. See docs/vr-acceptance-checklist.md. -->
+- [ ] Completed [VR Acceptance Checklist](docs/vr-acceptance-checklist.md) in live SteamVR session (or N/A — explain why):
   - Tested on: <!-- e.g., Windows 11, RTX 5090, SteamVR + Valve Index / Quest -->

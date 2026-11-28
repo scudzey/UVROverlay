@@ -21,6 +21,7 @@ public:
     D3DDeviceContext& operator=(const D3DDeviceContext&) = delete;
 
     bool initialize(int32_t preferredAdapterIndex, std::string& outError);
+    bool initializeWarp(std::string& outError);
     void shutdown();
     bool isInitialized() const { return device_ != nullptr && context_ != nullptr; }
 
@@ -32,6 +33,8 @@ public:
     std::unique_lock<std::mutex> lockContext() { return std::unique_lock<std::mutex>(contextMutex_); }
 
 private:
+    bool finalizeDevice(std::string& outError);
+
     Microsoft::WRL::ComPtr<ID3D11Device> device_;
     Microsoft::WRL::ComPtr<ID3D11DeviceContext> context_;
     Microsoft::WRL::ComPtr<IDXGIDevice> dxgiDevice_;

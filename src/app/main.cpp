@@ -10,12 +10,14 @@
 #include <QApplication>
 #include <QMessageBox>
 #include <QString>
+#include <QWidget>
 
 #include <Windows.h>
 #include <winrt/base.h>
 
 #include <filesystem>
 #include <string>
+#include <string_view>
 
 namespace {
 
@@ -28,6 +30,33 @@ std::filesystem::path getExecutableDirectory() {
     return std::filesystem::path(pathBuf).parent_path();
 }
 
+bool hasCliFlag(int argc, char* argv[], std::string_view flag) {
+    for (int i = 1; i < argc; ++i) {
+        if (argv[i] && std::string_view(argv[i]) == flag) {
+            return true;
+        }
+    }
+    return false;
+}
+
+int runSmokeTest(const std::filesystem::path& manifestPath) {
+    if (!std::filesystem::exists(manifestPath)) {
+        return 2;
+    }
+
+    uvr::capture::D3DDeviceContext d3d;
+    std::string d3dErr;
+    if (!d3d.initializeWarp(d3dErr)) {
+        return 3;
+    }
+    d3d.shutdown();
+
+    // Instantiate a real QWidget to verify Qt6Widgets + Windows platform plugin loaded cleanly.
+    QWidget probe;
+    probe.setWindowTitle(QStringLiteral("UVROverlay Smoke Probe"));
+    return probe.windowTitle().isEmpty() ? 4 : 0;
+}
+
 } // namespace
 
 int main(int argc, char* argv[]) {
@@ -38,6 +67,14 @@ int main(int argc, char* argv[]) {
     app.setApplicationVersion(QStringLiteral(UVR_APP_VERSION));
 
     const auto manifestPath = getExecutableDirectory() / "assets" / "input" / "actions.json";
+
+    if (hasCliFlag(argc, argv, "--version")) {
+        return 0;
+    }
+
+    if (hasCliFlag(argc, argv, "--smoke-test")) {
+        return runSmokeTest(manifestPath);
+    }
 
     uvr::openvr::OpenVRBackend vrBackend(manifestPath);
     std::string vrErr;
