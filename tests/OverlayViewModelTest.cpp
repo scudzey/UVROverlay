@@ -106,5 +106,35 @@ TEST(OverlayViewModelTest, MainWindowSynchronizesOverlayLifecycleHeadless) {
     EXPECT_FALSE(viewModel.overlay(id).has_value());
 }
 
+TEST(OverlayViewModelTest, DestructionDuringConcurrentControllerMutationsNeverRaces) {
+    ensureQtApp();
+
+    test::MockVRBackend vr;
+    test::MockCaptureBackend capture;
+    OverlayController controller(vr, capture);
+    StubWindowEnumerator enumerator;
+
+    const OverlayId id = controller.addWindowOverlay(WindowInfo{701, L"Stress", L"stress.exe"});
+    ASSERT_NE(id, kInvalidOverlayId);
+
+    std::atomic<bool> stopWriter{false};
+    std::thread writer([&]() {
+        int i = 0;
+        while (!stopWriter.load(std::memory_order_relaxed)) {
+            controller.setAlpha(id, 0.2f + 0.01f * static_cast<float>(i % 70));
+            ++i;
+        }
+    });
+
+    for (int round = 0; round < 10; ++round) {
+        OverlayViewModel viewModel(controller, enumerator);
+        QCoreApplication::processEvents();
+    }
+
+    stopWriter.store(true, std::memory_order_relaxed);
+    writer.join();
+    QCoreApplication::processEvents();
+}
+
 } // namespace
 } // namespace uvr::ui
