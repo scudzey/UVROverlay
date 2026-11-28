@@ -15,18 +15,13 @@ public:
     bool initialize(const std::filesystem::path& actionManifestPath, std::string& outError);
     bool isInitialized() const { return initialized_; }
 
-    void poll(
-        vr::ETrackingUniverseOrigin origin,
-        ControllerActionState& outLeft,
-        ControllerActionState& outRight);
+    void poll(vr::ETrackingUniverseOrigin origin, ControllerActionState& outLeft, ControllerActionState& outRight);
 
     void triggerHaptic(HandSide hand, float durationSec, float frequencyHz, float amplitude);
 
 private:
-    void pollHand(
-        vr::VRInputValueHandle_t handSource,
-        vr::ETrackingUniverseOrigin origin,
-        ControllerActionState& outState);
+    void pollHand(vr::VRInputValueHandle_t handSource, vr::ETrackingUniverseOrigin origin,
+                  ControllerActionState& outState);
 
     bool initialized_ = false;
     vr::VRActionSetHandle_t actionSet_ = vr::k_ulInvalidActionSetHandle;

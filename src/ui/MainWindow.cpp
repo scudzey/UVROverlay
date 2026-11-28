@@ -64,8 +64,7 @@ void MainWindow::onAddOverlayClicked() {
     const OverlayId createdId = viewModel_.addWindowOverlay(*chosen);
     if (createdId == kInvalidOverlayId) {
         QMessageBox::warning(
-            this,
-            tr("Capture Failed"),
+            this, tr("Capture Failed"),
             tr("Could not start Windows.Graphics.Capture for the selected window. Ensure it is not minimized."));
         return;
     }
@@ -188,13 +187,11 @@ void MainWindow::onPositionEdited() {
     if (id == kInvalidOverlayId) {
         return;
     }
-    viewModel_.setPosition(
-        id,
-        Vec3{
-            static_cast<float>(ui_->xPosSpin->value()),
-            static_cast<float>(ui_->yPosSpin->value()),
-            static_cast<float>(ui_->zPosSpin->value()),
-        });
+    viewModel_.setPosition(id, Vec3{
+                                   static_cast<float>(ui_->xPosSpin->value()),
+                                   static_cast<float>(ui_->yPosSpin->value()),
+                                   static_cast<float>(ui_->zPosSpin->value()),
+                               });
 }
 
 void MainWindow::onRotationEdited() {
@@ -209,13 +206,11 @@ void MainWindow::onRotationEdited() {
     if (id == kInvalidOverlayId) {
         return;
     }
-    viewModel_.setEulerDegrees(
-        id,
-        EulerDegrees{
-            static_cast<float>(ui_->xRotationSlider->value()),
-            static_cast<float>(ui_->yRotationSlider->value()),
-            static_cast<float>(ui_->zRotationSlider->value()),
-        });
+    viewModel_.setEulerDegrees(id, EulerDegrees{
+                                       static_cast<float>(ui_->xRotationSlider->value()),
+                                       static_cast<float>(ui_->yRotationSlider->value()),
+                                       static_cast<float>(ui_->zRotationSlider->value()),
+                                   });
 }
 
 void MainWindow::onWidthChanged(double meters) {

@@ -10,9 +10,25 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(UVR_BUILD_UI "Build the Qt 6 desktop control panel executable" OFF)
 option(UVR_BUILD_TESTS "Build the GoogleTest unit test suite" ON)
+option(UVR_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
+option(UVR_ENABLE_MSVC_ANALYZE "Enable MSVC /analyze static analysis" OFF)
+option(UVR_ENABLE_ASAN "Enable MSVC AddressSanitizer" OFF)
 
 if(MSVC)
     add_compile_options(/W4 /permissive- /Zc:__cplusplus)
+    if(UVR_WARNINGS_AS_ERRORS)
+        add_compile_options(/WX)
+    endif()
+    if(UVR_ENABLE_MSVC_ANALYZE)
+        add_compile_options(/analyze /analyze:external- /external:anglebrackets /external:W0)
+    endif()
+    if(UVR_ENABLE_ASAN)
+        string(REGEX REPLACE "/RTC(su|[1su])" "" CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG}")
+        add_compile_options(/fsanitize=address /Zi)
+        add_link_options(/INCREMENTAL:NO)
+        # Avoid false-positive container annotation mismatches against prebuilt non-ASan vcpkg DLLs (e.g. gtest.dll).
+        add_compile_definitions(_DISABLE_VECTOR_ANNOTATION _DISABLE_STRING_ANNOTATION)
+    endif()
     add_compile_definitions(NOMINMAX WIN32_LEAN_AND_MEAN)
 endif()
 
@@ -242,6 +258,8 @@ if(UVR_BUILD_TESTS AND BUILD_TESTING)
         tests/OverlayControllerTest.cpp
         tests/OpenVRMathTest.cpp
         tests/VrMenuStateTest.cpp
+        tests/UserJourneyTest.cpp
+        tests/VrMenuRenderTest.cpp
     )
     target_include_directories(uvr_tests PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/tests"
@@ -250,9 +268,54 @@ if(UVR_BUILD_TESTS AND BUILD_TESTING)
     )
     target_link_libraries(uvr_tests PRIVATE
         uvr_core
+        uvr_capture_win32
+        uvr_vrmenu
         GTest::gtest_main
+        d3d11
     )
+
+    if(MSVC AND UVR_ENABLE_ASAN)
+        get_filename_component(UVR_MSVC_BIN_DIR "${CMAKE_CXX_COMPILER}" DIRECTORY)
+        if(EXISTS "${UVR_MSVC_BIN_DIR}/clang_rt.asan_dynamic-x86_64.dll")
+            add_custom_command(TARGET uvr_tests POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                    "${UVR_MSVC_BIN_DIR}/clang_rt.asan_dynamic-x86_64.dll"
+                    "$<TARGET_FILE_DIR:uvr_tests>/"
+                COMMENT "Deploying MSVC AddressSanitizer runtime DLL for uvr_tests"
+            )
+        endif()
+    endif()
 
     include(GoogleTest)
     gtest_discover_tests(uvr_tests)
+
+    if(UVR_BUILD_UI)
+        add_executable(uvr_ui_tests
+            src/ui/OverlayViewModel.h
+            src/ui/OverlayViewModel.cpp
+            src/ui/MainWindow.h
+            src/ui/MainWindow.cpp
+            src/ui/MainWindow.ui
+            src/ui/WindowSelectDialog.h
+            src/ui/WindowSelectDialog.cpp
+            src/ui/WindowSelectDialog.ui
+            tests/mocks/MockVRBackend.h
+            tests/mocks/MockCaptureBackend.h
+            tests/OverlayViewModelTest.cpp
+        )
+        set_target_properties(uvr_ui_tests PROPERTIES
+            AUTOMOC ON
+            AUTOUIC ON
+        )
+        target_include_directories(uvr_ui_tests PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/ui"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests"
+        )
+        target_link_libraries(uvr_ui_tests PRIVATE
+            uvr_core
+            Qt6::Widgets
+            GTest::gtest_main
+        )
+        gtest_discover_tests(uvr_ui_tests)
+    endif()
 endif()

@@ -1,0 +1,36 @@
+name: Copilot Review Cap
+
+on:
+  pull_request:
+    types: [synchronize]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  request-capped-copilot-review:
+    name: Request Copilot Review (Max 3 Rounds)
+    runs-on: ubuntu-latest
+    if: ${{ !github.event.pull_request.draft }}
+    steps:
+      - name: Request Copilot follow-up review if under 3-round cap
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          MAX_ROUNDS: "3"
+        run: |
+          count=$(gh api "repos/${REPO}/pulls/${PR_NUMBER}/reviews" \
+            --jq '[.[] | select(.user.login == "copilot-pull-request-reviewer[bot]")] | length')
+          echo "Existing Copilot review rounds on PR #${PR_NUMBER}: ${count}/${MAX_ROUNDS}"
+
+          if [ "${count}" -ge "${MAX_ROUNDS}" ]; then
+            echo "Copilot review cap reached (${count}/${MAX_ROUNDS}); skipping automatic re-review."
+            exit 0
+          fi
+
+          # Best-effort request (GITHUB_TOKEN may lack Copilot seat scope on some plans;
+          # round 1 is always guaranteed natively by the Protect master ruleset).
+          if ! gh pr edit "${PR_NUMBER}" --repo "${REPO}" --add-reviewer @copilot; then
+            echo "::notice::Could not auto-request Copilot re-review via GITHUB_TOKEN; use 'Re-request review' in the PR sidebar if another round is desired."
+          fi

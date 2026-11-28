@@ -49,4 +49,64 @@ if ($violations.Count -gt 0) {
     exit 1
 }
 
-Write-Host "DSM BOUNDARY AUDIT PASSED: all target boundaries clean." -ForegroundColor Green
+Write-Host "DSM boundaries OK: all target boundaries clean." -ForegroundColor Cyan
+
+# 6. OpenVR action-manifest semantic cross-validation (OpenVRInput.cpp <-> actions.json <-> bindings_*.json).
+$manifestErrors = @()
+$inputCppPath = "src/vr/openvr/OpenVRInput.cpp"
+$actionsJsonPath = "assets/input/actions.json"
+
+$inputCpp = Get-Content $inputCppPath -Raw
+$actionsJson = Get-Content $actionsJsonPath -Raw | ConvertFrom-Json
+
+$codeMatches = [regex]::Matches($inputCpp, '"/actions/[^"]+"') | ForEach-Object { $_.Value.Trim('"') } | Sort-Object -Unique
+$codeActionSets = @($codeMatches | Where-Object { $_ -match '^/actions/[^/]+$' })
+$codeActions = @($codeMatches | Where-Object { $_ -match '^/actions/[^/]+/(in|out)/[^/]+$' })
+
+$declaredSets = @($actionsJson.action_sets | ForEach-Object { $_.name })
+$declaredActions = @($actionsJson.actions | ForEach-Object { $_.name })
+$enUsLoc = $actionsJson.localization | Where-Object { $_.language_tag -eq "en_US" } | Select-Object -First 1
+
+foreach ($set in $codeActionSets) {
+    if ($declaredSets -notcontains $set) {
+        $manifestErrors += "Action set '$set' used in $inputCppPath is missing from $actionsJsonPath"
+    }
+}
+
+foreach ($act in $codeActions) {
+    if ($declaredActions -notcontains $act) {
+        $manifestErrors += "Action '$act' used in $inputCppPath is missing from $actionsJsonPath"
+    }
+    if (-not $enUsLoc -or -not ($enUsLoc.PSObject.Properties.Name -contains $act)) {
+        $manifestErrors += "Action '$act' is missing an en_US localization entry in $actionsJsonPath"
+    }
+}
+
+foreach ($decl in $declaredActions) {
+    if ($codeActions -notcontains $decl) {
+        $manifestErrors += "Declared action '$decl' in $actionsJsonPath is never referenced in $inputCppPath"
+    }
+}
+
+foreach ($bindingEntry in $actionsJson.default_bindings) {
+    $bindingPath = Join-Path "assets/input" $bindingEntry.binding_url
+    if (-not (Test-Path $bindingPath)) {
+        $manifestErrors += "Default binding file not found: $bindingPath"
+        continue
+    }
+    $bindingRaw = Get-Content $bindingPath -Raw
+    foreach ($decl in $declaredActions) {
+        if ($bindingRaw -notmatch [regex]::Escape("`"$decl`"")) {
+            $manifestErrors += "Action '$decl' is not bound in $bindingPath"
+        }
+    }
+}
+
+if ($manifestErrors.Count -gt 0) {
+    Write-Host "OPENVR MANIFEST VALIDATION FAILED:" -ForegroundColor Red
+    $manifestErrors | ForEach-Object { Write-Host "  - $_" -ForegroundColor Red }
+    exit 1
+}
+
+Write-Host "OpenVR manifest OK: $($codeActions.Count) actions verified across actions.json and $($actionsJson.default_bindings.Count) controller binding profiles." -ForegroundColor Cyan
+Write-Host "ALL AUDITS PASSED." -ForegroundColor Green

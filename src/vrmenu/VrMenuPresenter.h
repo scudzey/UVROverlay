@@ -23,7 +23,8 @@ public:
 
 private:
     void refreshAvailableWindows();
-    void drawHeader(VrMenuState& menuState, VrMenuMode activeMode, size_t overlayCount, const VrMenuUiCallbacks& callbacks);
+    void drawHeader(VrMenuState& menuState, VrMenuMode activeMode, size_t overlayCount,
+                    const VrMenuUiCallbacks& callbacks);
     void drawOverlayListPane(VrMenuState& menuState, const std::vector<OverlayState>& overlays);
     void drawWindowPickerPane(VrMenuState& menuState);
     void drawInspectorPane(VrMenuState& menuState, const OverlayState& overlay);

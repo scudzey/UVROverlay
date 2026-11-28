@@ -11,9 +11,7 @@ bool isAttachedToHand(TrackingAnchor anchor, HandSide side) {
            (side == HandSide::Right && anchor == TrackingAnchor::RightHand);
 }
 
-const OverlayInteractionTarget* findTarget(
-    const std::vector<OverlayInteractionTarget>& targets,
-    OverlayId id) {
+const OverlayInteractionTarget* findTarget(const std::vector<OverlayInteractionTarget>& targets, OverlayId id) {
     for (const auto& t : targets) {
         if (t.id == id) {
             return &t;
@@ -24,21 +22,15 @@ const OverlayInteractionTarget* findTarget(
 
 } // namespace
 
-bool InteractionController::isPointInsideOverlay(
-    const Pose& overlayWorldPose,
-    float widthMeters,
-    float aspectRatio,
-    const Vec3& worldPoint,
-    float depthHalfExtentMeters) {
+bool InteractionController::isPointInsideOverlay(const Pose& overlayWorldPose, float widthMeters, float aspectRatio,
+                                                 const Vec3& worldPoint, float depthHalfExtentMeters) {
     const float safeWidth = std::max(widthMeters, 0.05f);
     const float safeAspect = aspectRatio > 0.05f ? aspectRatio : (16.0f / 9.0f);
     const float halfW = safeWidth * 0.5f;
     const float halfH = halfW / safeAspect;
 
     const Vec3 local = worldToLocalPoint(overlayWorldPose, worldPoint);
-    return std::abs(local.x) <= halfW &&
-           std::abs(local.y) <= halfH &&
-           std::abs(local.z) <= depthHalfExtentMeters;
+    return std::abs(local.x) <= halfW && std::abs(local.y) <= halfH && std::abs(local.z) <= depthHalfExtentMeters;
 }
 
 void InteractionController::reset() {
@@ -46,25 +38,19 @@ void InteractionController::reset() {
     rightState_ = HandState{};
 }
 
-InteractionResult InteractionController::update(
-    const ControllerActionState& leftHand,
-    const ControllerActionState& rightHand,
-    const std::vector<OverlayInteractionTarget>& targets,
-    const AnchorPoseLookup& lookupAnchorWorldPose) {
+InteractionResult InteractionController::update(const ControllerActionState& leftHand,
+                                                const ControllerActionState& rightHand,
+                                                const std::vector<OverlayInteractionTarget>& targets,
+                                                const AnchorPoseLookup& lookupAnchorWorldPose) {
     InteractionResult result;
     updateHand(HandSide::Left, leftHand, leftState_, rightState_, targets, lookupAnchorWorldPose, result);
     updateHand(HandSide::Right, rightHand, rightState_, leftState_, targets, lookupAnchorWorldPose, result);
     return result;
 }
 
-void InteractionController::updateHand(
-    HandSide side,
-    const ControllerActionState& input,
-    HandState& hand,
-    const HandState& otherHand,
-    const std::vector<OverlayInteractionTarget>& targets,
-    const AnchorPoseLookup& lookupAnchorWorldPose,
-    InteractionResult& outResult) {
+void InteractionController::updateHand(HandSide side, const ControllerActionState& input, HandState& hand,
+                                       const HandState& otherHand, const std::vector<OverlayInteractionTarget>& targets,
+                                       const AnchorPoseLookup& lookupAnchorWorldPose, InteractionResult& outResult) {
     if (!input.poseValid) {
         hand.hoveredId = kInvalidOverlayId;
         hand.grabbedId = kInvalidOverlayId;
@@ -76,8 +62,8 @@ void InteractionController::updateHand(
     // Release active grab if trigger released, target vanished, or target became move-locked.
     if (hand.grabbedId != kInvalidOverlayId) {
         const auto* grabbedTarget = findTarget(targets, hand.grabbedId);
-        if (!input.grabHeld || !grabbedTarget || !grabbedTarget->state.visible ||
-            grabbedTarget->state.moveLocked || isAttachedToHand(grabbedTarget->state.anchor, side)) {
+        if (!input.grabHeld || !grabbedTarget || !grabbedTarget->state.visible || grabbedTarget->state.moveLocked ||
+            isAttachedToHand(grabbedTarget->state.anchor, side)) {
             hand.grabbedId = kInvalidOverlayId;
         }
     }

@@ -84,13 +84,12 @@ void VrMenuPresenter::draw(VrMenuState& menuState, VrMenuMode activeMode, const 
     }
 
     ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
-    ImGui::SetNextWindowSize(
-        ImVec2(static_cast<float>(menuState.widthPx()), static_cast<float>(menuState.heightPx())),
-        ImGuiCond_Always);
+    ImGui::SetNextWindowSize(ImVec2(static_cast<float>(menuState.widthPx()), static_cast<float>(menuState.heightPx())),
+                             ImGuiCond_Always);
 
-    constexpr ImGuiWindowFlags kRootFlags =
-        ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
-        ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus;
+    constexpr ImGuiWindowFlags kRootFlags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+                                            ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings |
+                                            ImGuiWindowFlags_NoBringToFrontOnFocus;
 
     ImGui::Begin("UVROverlayVRMenu", nullptr, kRootFlags);
 
@@ -126,17 +125,12 @@ void VrMenuPresenter::draw(VrMenuState& menuState, VrMenuMode activeMode, const 
     ImGui::End();
 }
 
-void VrMenuPresenter::drawHeader(
-    VrMenuState& menuState,
-    VrMenuMode activeMode,
-    size_t overlayCount,
-    const VrMenuUiCallbacks& callbacks) {
+void VrMenuPresenter::drawHeader(VrMenuState& menuState, VrMenuMode activeMode, size_t overlayCount,
+                                 const VrMenuUiCallbacks& callbacks) {
     ImGui::AlignTextToFramePadding();
     ImGui::TextColored(ImVec4(0.22f, 0.80f, 0.98f, 1.0f), "UVROverlay");
     ImGui::SameLine();
-    ImGui::TextDisabled("  |  %zu active overlay%s  |  Mode: %s",
-                        overlayCount,
-                        overlayCount == 1 ? "" : "s",
+    ImGui::TextDisabled("  |  %zu active overlay%s  |  Mode: %s", overlayCount, overlayCount == 1 ? "" : "s",
                         activeMode == VrMenuMode::Dashboard ? "SteamVR Dashboard" : "Floating In-Game");
 
     const float buttonW = 240.0f;
@@ -265,7 +259,8 @@ void VrMenuPresenter::drawInspectorPane(VrMenuState& menuState, const OverlaySta
         menuState.markDirty();
     }
     ImGui::SameLine();
-    if (drawAccentButton(overlay.moveLocked ? "Movement: LOCKED" : "Lock Movement", overlay.moveLocked, ImVec2(btnW, 48.0f))) {
+    if (drawAccentButton(overlay.moveLocked ? "Movement: LOCKED" : "Lock Movement", overlay.moveLocked,
+                         ImVec2(btnW, 48.0f))) {
         controller_.setMoveLocked(overlay.id, !overlay.moveLocked);
         menuState.markDirty();
     }

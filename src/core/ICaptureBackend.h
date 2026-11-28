@@ -22,11 +22,7 @@ class ICaptureBackend {
 public:
     virtual ~ICaptureBackend() = default;
 
-    virtual bool startCapture(
-        WindowHandle window,
-        int targetFps,
-        FrameCallback onFrame,
-        ClosedCallback onClosed) = 0;
+    virtual bool startCapture(WindowHandle window, int targetFps, FrameCallback onFrame, ClosedCallback onClosed) = 0;
     virtual void stopCapture(WindowHandle window) = 0;
     virtual void setTargetFps(WindowHandle window, int targetFps) = 0;
     virtual void stopAll() = 0;

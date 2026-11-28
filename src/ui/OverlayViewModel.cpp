@@ -4,21 +4,24 @@
 
 namespace uvr::ui {
 
-OverlayViewModel::OverlayViewModel(
-    OverlayController& controller,
-    const IWindowEnumerator& windowEnumerator,
-    QObject* parent)
-    : QObject(parent), controller_(controller), windowEnumerator_(windowEnumerator) {
-    controller_.setStateChangedCallback([this](OverlayId id) {
+OverlayViewModel::OverlayViewModel(OverlayController& controller, const IWindowEnumerator& windowEnumerator,
+                                   QObject* parent)
+    : QObject(parent), controller_(controller), windowEnumerator_(windowEnumerator),
+      callbackGuard_(std::make_shared<CallbackGuard>()) {
+    controller_.setStateChangedCallback([this, guard = callbackGuard_](OverlayId id) {
+        std::scoped_lock lock(guard->mutex);
+        if (!guard->alive) {
+            return;
+        }
         QMetaObject::invokeMethod(
-            this,
-            [this, id]() { emit overlayChanged(static_cast<quint64>(id)); },
-            Qt::QueuedConnection);
+            this, [this, id]() { emit overlayChanged(static_cast<quint64>(id)); }, Qt::QueuedConnection);
     });
 }
 
 OverlayViewModel::~OverlayViewModel() {
     controller_.setStateChangedCallback(nullptr);
+    std::scoped_lock lock(callbackGuard_->mutex);
+    callbackGuard_->alive = false;
 }
 
 std::vector<WindowInfo> OverlayViewModel::enumerateWindows() const {

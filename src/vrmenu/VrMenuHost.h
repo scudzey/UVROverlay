@@ -16,11 +16,8 @@ namespace uvr::vrmenu {
 // Uses PIMPL so <imgui.h> and <d3d11.h> never leak to callers.
 class VrMenuHost {
 public:
-    VrMenuHost(
-        capture::D3DDeviceContext& d3d,
-        IVROverlayBackend& vrBackend,
-        OverlayController& controller,
-        const IWindowEnumerator& windowEnumerator);
+    VrMenuHost(capture::D3DDeviceContext& d3d, IVROverlayBackend& vrBackend, OverlayController& controller,
+               const IWindowEnumerator& windowEnumerator);
     ~VrMenuHost();
 
     VrMenuHost(const VrMenuHost&) = delete;

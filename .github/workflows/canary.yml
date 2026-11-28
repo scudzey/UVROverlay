@@ -32,14 +32,23 @@ jobs:
         shell: pwsh
         run: ./scripts/check-dsm.ps1
 
-      - name: Configure vcpkg and ensure pinned baseline
+      - name: Configure vcpkg and check out pinned baseline
         shell: pwsh
         run: |
+          $PSNativeCommandUseErrorActionPreference = $true
           $vcpkgRoot = if ($env:VCPKG_ROOT) { $env:VCPKG_ROOT } else { $env:VCPKG_INSTALLATION_ROOT }
           "VCPKG_ROOT=$vcpkgRoot" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           $baseline = (Get-Content vcpkg.json -Raw | ConvertFrom-Json).'builtin-baseline'
-          if (-not (git -C "$vcpkgRoot" cat-file -e "$baseline^{commit}" 2>$null)) {
-            git -C "$vcpkgRoot" fetch origin
+          $currentHead = (git -C "$vcpkgRoot" rev-parse HEAD).Trim()
+          if ($currentHead -ne $baseline) {
+            $PSNativeCommandUseErrorActionPreference = $false
+            git -C "$vcpkgRoot" cat-file -e "$baseline^{commit}" 2>$null
+            $hasCommit = ($LASTEXITCODE -eq 0)
+            $PSNativeCommandUseErrorActionPreference = $true
+            if (-not $hasCommit) {
+              git -C "$vcpkgRoot" fetch origin master
+            }
+            git -C "$vcpkgRoot" checkout --force $baseline
           }
 
       - name: Restore vcpkg binary cache
@@ -55,6 +64,7 @@ jobs:
         env:
           VCPKG_BINARY_SOURCES: clear;files,${{ runner.temp }}\vcpkg-cache,readwrite
         run: |
+          $PSNativeCommandUseErrorActionPreference = $true
           New-Item -ItemType Directory -Force -Path "${{ runner.temp }}\vcpkg-cache" | Out-Null
           cmake --preset full-release
           cmake --build --preset full-release
