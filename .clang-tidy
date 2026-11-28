@@ -1,0 +1,17 @@
+---
+Checks: >
+  -*,
+  bugprone-*,
+  performance-*,
+  modernize-use-nullptr,
+  modernize-use-override,
+  modernize-use-equals-default,
+  clang-analyzer-*,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-implicit-widening-of-multiplication-result,
+  -bugprone-branch-clone,
+  -bugprone-narrowing-conversions,
+  -clang-analyzer-cplusplus.NewDeleteLeaks
+HeaderFilterRegex: 'src/core/.*'
+FormatStyle: file
+...
