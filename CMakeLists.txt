@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.25)
 if(POLICY CMP0207)
     cmake_policy(SET CMP0207 NEW)
 endif()
-project(UVROverlay VERSION 0.3.0 LANGUAGES CXX) # x-release-please-version
+project(UVROverlay VERSION 0.4.0 LANGUAGES CXX) # x-release-please-version
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
