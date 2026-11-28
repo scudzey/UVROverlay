@@ -92,5 +92,69 @@ TEST(OverlayControllerTest, IdleStepSkipsVrInputPollingWhenNoVisibleOverlays) {
     EXPECT_EQ(vr.pollInputCount_, 1);
 }
 
+TEST(OverlayControllerTest, ConcurrentMutationsAndBackgroundTickStressNeverDeadlocks) {
+    test::MockVRBackend vr;
+    test::MockCaptureBackend capture;
+    vr.anchorWorldPoses_[TrackingAnchor::Hmd] = Pose{Vec3{0.0f, 1.6f, 0.0f}, Quat{}};
+
+    std::atomic<int> callbackCount{0};
+    {
+        OverlayController controller(vr, capture);
+        controller.setStateChangedCallback([&](OverlayId) { ++callbackCount; });
+
+        const OverlayId idA = controller.addWindowOverlay(WindowInfo{301, L"Window A", L"a.exe"});
+        const OverlayId idB = controller.addWindowOverlay(WindowInfo{302, L"Window B", L"b.exe"});
+        ASSERT_NE(idA, kInvalidOverlayId);
+        ASSERT_NE(idB, kInvalidOverlayId);
+
+        controller.start(std::chrono::milliseconds(2));
+
+        std::thread writerA([&]() {
+            for (int i = 0; i < 150; ++i) {
+                const float t = static_cast<float>(i) * 0.01f;
+                controller.setPosition(idA, Vec3{t, 1.5f, -1.2f});
+                controller.setEulerDegrees(idA, EulerDegrees{10.0f, -90.0f + static_cast<float>(i), 0.0f});
+                controller.setWidthMeters(idA, 0.5f + t * 0.2f);
+                controller.setAlpha(idA, 0.5f + 0.002f * static_cast<float>(i));
+                if (i % 30 == 0) {
+                    controller.recenterOverlay(idA, 1.3f);
+                }
+            }
+        });
+
+        std::thread writerB([&]() {
+            for (int i = 0; i < 150; ++i) {
+                controller.setVisible(idB, (i % 5) != 0);
+                controller.setMoveLocked(idB, (i % 7) == 0);
+                controller.setRefreshRateFps(idB, (i % 2 == 0) ? 30 : 60);
+                const auto snap = controller.getOverlaySnapshot(idB);
+                (void)snap;
+            }
+        });
+
+        std::thread frameFeeder([&]() {
+            int dummyTex = 0;
+            for (int i = 0; i < 150; ++i) {
+                capture.emitFrame(301, CapturedFrame{&dummyTex, 1280, 720});
+                capture.emitFrame(302, CapturedFrame{&dummyTex, 1920, 1080});
+            }
+        });
+
+        const OverlayId transientId = controller.addWindowOverlay(WindowInfo{303, L"Transient", L"t.exe"});
+        ASSERT_NE(transientId, kInvalidOverlayId);
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        EXPECT_TRUE(controller.removeOverlay(transientId));
+
+        writerA.join();
+        writerB.join();
+        frameFeeder.join();
+        controller.stop();
+    }
+
+    EXPECT_GT(callbackCount.load(), 100);
+    EXPECT_TRUE(capture.sessions_.empty());
+    EXPECT_EQ(vr.destroyedHandles_.size(), 3u);
+}
+
 } // namespace
 } // namespace uvr
