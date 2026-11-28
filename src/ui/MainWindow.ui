@@ -140,7 +140,7 @@
        </item>
        <item row="3" column="1">
         <layout class="QHBoxLayout" name="rotXLayout">
-         <item><widget class="QSlider" name="xRotationSlider"><property name="minimum"><number>-180</number></property><property name="maximum"><number>180</number></property><property name="orientation"><enum>Qt::Horizontal</enum></property></widget></item>
+         <item><widget class="QSlider" name="xRotationSlider"><property name="minimum"><number>-89</number></property><property name="maximum"><number>89</number></property><property name="orientation"><enum>Qt::Horizontal</enum></property></widget></item>
          <item><widget class="QLabel" name="xRotateValueLabel"><property name="minimumSize"><size><width>40</width><height>0</height></size></property><property name="text"><string>0°</string></property></widget></item>
         </layout>
        </item>

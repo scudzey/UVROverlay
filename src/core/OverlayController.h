@@ -48,6 +48,14 @@ public:
     bool setRefreshRateFps(OverlayId id, int fps);
     bool setMoveLocked(OverlayId id, bool locked);
     bool setVisible(OverlayId id, bool visible);
+    bool recenterOverlay(OverlayId id, float distanceMeters = 1.25f);
+
+    // Suppresses world-space overlay grabbing while the user interacts with a floating VR menu.
+    void setInputSuppressed(bool suppressed);
+    bool isInputSuppressed() const;
+
+    // Monotonic counter incremented on every overlay list or property change.
+    uint64_t stateVersion() const;
 
     std::vector<OverlayState> getOverlaySnapshots() const;
     std::optional<OverlayState> getOverlaySnapshot(OverlayId id) const;
@@ -80,6 +88,8 @@ private:
     std::condition_variable_any stopCv_;
     std::jthread pollThread_;
     std::atomic<bool> running_{false};
+    std::atomic<bool> inputSuppressed_{false};
+    std::atomic<uint64_t> stateVersion_{0};
 };
 
 } // namespace uvr

@@ -58,28 +58,33 @@ Quat normalize(const Quat& q) {
 }
 
 Quat eulerDegreesToQuat(const EulerDegrees& deg) {
-    const Eigen::AngleAxisf rx(deg.pitchX * kDegToRad, Eigen::Vector3f::UnitX());
     const Eigen::AngleAxisf ry(deg.yawY * kDegToRad, Eigen::Vector3f::UnitY());
+    const Eigen::AngleAxisf rx(deg.pitchX * kDegToRad, Eigen::Vector3f::UnitX());
     const Eigen::AngleAxisf rz(deg.rollZ * kDegToRad, Eigen::Vector3f::UnitZ());
-    // Intrinsic XYZ order: R = Rx * Ry * Rz (matches original UVROverlay convention).
-    return fromEigen(Eigen::Quaternionf(rx * ry * rz));
+    // Intrinsic YXZ order: R = Ry(yaw) * Rx(pitch) * Rz(roll).
+    // Keeps Yaw and Roll continuous across [-180, +180] with zero +-90 degree flip.
+    return fromEigen(Eigen::Quaternionf(ry * rx * rz));
 }
 
 EulerDegrees quatToEulerDegrees(const Quat& q) {
-    // Stable direct extraction from R = Rx(pitch) * Ry(yaw) * Rz(roll)
-    // avoiding Eigen::Matrix3f::eulerAngles(0,1,2) branch-flip discontinuity around 0/pi.
+    // Direct extraction for R = Ry(yaw) * Rx(pitch) * Rz(roll):
+    //   R(0,2) =  sin(yaw) * cos(pitch)
+    //   R(2,2) =  cos(yaw) * cos(pitch)
+    //   R(1,2) = -sin(pitch)
+    //   R(1,0) =  cos(pitch) * sin(roll)
+    //   R(1,1) =  cos(pitch) * cos(roll)
     const Eigen::Matrix3f r = toEigen(q).toRotationMatrix();
-    const float sy = std::clamp(r(0, 2), -1.0f, 1.0f);
-    const float yaw = std::asin(sy);
+    const float sp = std::clamp(-r(1, 2), -1.0f, 1.0f);
+    const float pitch = std::asin(sp);
 
-    float pitch = 0.0f;
+    float yaw = 0.0f;
     float roll = 0.0f;
-    if (std::abs(sy) < 0.99999f) {
-        pitch = std::atan2(-r(1, 2), r(2, 2));
-        roll = std::atan2(-r(0, 1), r(0, 0));
+    if (std::abs(sp) < 0.99999f) {
+        yaw = std::atan2(r(0, 2), r(2, 2));
+        roll = std::atan2(r(1, 0), r(1, 1));
     } else {
-        // Gimbal lock fallback: assign remaining rotation to pitch.
-        pitch = std::atan2(r(2, 1), r(1, 1));
+        // Straight up/down gimbal pole: preserve yaw from column 0, zero roll.
+        yaw = std::atan2(-r(2, 0), r(0, 0));
         roll = 0.0f;
     }
 
@@ -142,6 +147,44 @@ Vec3 transformPoint(const Pose& pose, const Vec3& localPoint) {
 
 Vec3 worldToLocalPoint(const Pose& frameWorld, const Vec3& worldPoint) {
     return fromEigen(toIsometry(frameWorld).inverse() * toEigen(worldPoint));
+}
+
+Pose computePanelPoseInFrontOfViewer(
+    const Pose& viewerWorldPose,
+    float distanceMeters,
+    float rightOffsetMeters,
+    float upOffsetMeters) {
+    const Vec3 forwardTip = transformPoint(viewerWorldPose, Vec3{0.0f, 0.0f, -1.0f});
+    float fx = forwardTip.x - viewerWorldPose.position.x;
+    float fz = forwardTip.z - viewerWorldPose.position.z;
+    const float horizLen = std::hypot(fx, fz);
+    if (horizLen < 1e-4f) {
+        fx = 0.0f;
+        fz = -1.0f;
+    } else {
+        fx /= horizLen;
+        fz /= horizLen;
+    }
+
+    // Right vector in right-handed Y-up coordinates: forward x up = (fx, 0, fz) x (0, 1, 0) = (-fz, 0, fx).
+    const float rx = -fz;
+    const float rz = fx;
+
+    const float dist = std::clamp(distanceMeters, 0.25f, 5.0f);
+    Pose panel;
+    panel.position = Vec3{
+        viewerWorldPose.position.x + fx * dist + rx * rightOffsetMeters,
+        viewerWorldPose.position.y + upOffsetMeters,
+        viewerWorldPose.position.z + fz * dist + rz * rightOffsetMeters,
+    };
+
+    // Panel local +Z faces back toward the viewer's position horizontally.
+    const float toViewerX = viewerWorldPose.position.x - panel.position.x;
+    const float toViewerZ = viewerWorldPose.position.z - panel.position.z;
+    const float yawRad = std::atan2(toViewerX, toViewerZ);
+    const Eigen::AngleAxisf yawRot(yawRad, Eigen::Vector3f::UnitY());
+    panel.orientation = fromEigen(Eigen::Quaternionf(yawRot));
+    return panel;
 }
 
 } // namespace uvr

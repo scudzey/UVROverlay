@@ -94,5 +94,32 @@ TEST(MathTypesTest, WorldToLocalPointMatchesInverseTransform) {
     EXPECT_NEAR(backToLocal.z, local.z, kEps);
 }
 
+TEST(MathTypesTest, EulerYxzYawAndRollSweepAcrossNinetyWithoutAxisFlips) {
+    // Regression test: dragging Yaw past +-90 deg must NEVER flip Pitch or Roll by 180 deg.
+    for (int yaw = -175; yaw <= 175; yaw += 10) {
+        const EulerDegrees input{15.0f, static_cast<float>(yaw), -20.0f};
+        const EulerDegrees roundTrip = quatToEulerDegrees(eulerDegreesToQuat(input));
+        EXPECT_NEAR(roundTrip.pitchX, input.pitchX, 1e-2f) << "Pitch flipped at yaw=" << yaw;
+        EXPECT_NEAR(roundTrip.yawY, input.yawY, 1e-2f) << "Yaw mismatch at yaw=" << yaw;
+        EXPECT_NEAR(roundTrip.rollZ, input.rollZ, 1e-2f) << "Roll flipped at yaw=" << yaw;
+    }
+
+    for (int roll = -175; roll <= 175; roll += 15) {
+        const EulerDegrees input{-25.0f, 130.0f, static_cast<float>(roll)};
+        const EulerDegrees roundTrip = quatToEulerDegrees(eulerDegreesToQuat(input));
+        EXPECT_NEAR(roundTrip.pitchX, input.pitchX, 1e-2f) << "Pitch flipped at roll=" << roll;
+        EXPECT_NEAR(roundTrip.yawY, input.yawY, 1e-2f) << "Yaw flipped at roll=" << roll;
+        EXPECT_NEAR(roundTrip.rollZ, input.rollZ, 1e-2f) << "Roll mismatch at roll=" << roll;
+    }
+
+    for (int pitch = -85; pitch <= 85; pitch += 10) {
+        const EulerDegrees input{static_cast<float>(pitch), -120.0f, 35.0f};
+        const EulerDegrees roundTrip = quatToEulerDegrees(eulerDegreesToQuat(input));
+        EXPECT_NEAR(roundTrip.pitchX, input.pitchX, 1e-2f) << "Pitch mismatch at pitch=" << pitch;
+        EXPECT_NEAR(roundTrip.yawY, input.yawY, 1e-2f) << "Yaw flipped at pitch=" << pitch;
+        EXPECT_NEAR(roundTrip.rollZ, input.rollZ, 1e-2f) << "Roll flipped at pitch=" << pitch;
+    }
+}
+
 } // namespace
 } // namespace uvr

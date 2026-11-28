@@ -49,7 +49,7 @@ void OverlayController::stop() {
 }
 
 void OverlayController::stepInteractionOnce() {
-    if (!vrBackend_.isInitialized()) {
+    if (!vrBackend_.isInitialized() || inputSuppressed_.load()) {
         return;
     }
 
@@ -126,6 +126,10 @@ OverlayId OverlayController::addWindowOverlay(const WindowInfo& window) {
     VROverlayHandle vrHandle = kInvalidVROverlayHandle;
     int initialFps = 60;
 
+    // Query HMD pose outside mutex so newly added overlays spawn comfortably in World space
+    // slightly to the right and behind the floating VR menu — never blocking the user's face/controls.
+    const auto hmdWorld = vrBackend_.getAnchorWorldPose(TrackingAnchor::Hmd);
+
     {
         std::scoped_lock lock(mutex_);
         assignedId = nextId_++;
@@ -137,15 +141,24 @@ OverlayId OverlayController::addWindowOverlay(const WindowInfo& window) {
             return kInvalidOverlayId;
         }
 
+        const size_t existingCount = entries_.size();
         OverlayEntry entry;
         entry.vrHandle = vrHandle;
         entry.state.id = assignedId;
         entry.state.windowHandle = window.handle;
         entry.state.title = window.title;
         entry.state.executableName = window.executableName;
-        entry.state.anchor = TrackingAnchor::Hmd;
-        entry.state.pose = defaultSpawnPose(entry.state.anchor);
+        entry.state.anchor = TrackingAnchor::World;
         entry.state.widthMeters = defaultSpawnWidthMeters(entry.state.anchor);
+        if (hmdWorld.has_value()) {
+            // Spawn at 1.65 m ahead and offset right (+0.65 m, fanning slightly for additional windows)
+            // so both the SteamVR Dashboard and the Floating Menu stay completely unobstructed.
+            const float lateralOffset = 0.65f + static_cast<float>(existingCount % 3) * 0.25f;
+            const float verticalOffset = 0.05f - static_cast<float>(existingCount / 3) * 0.15f;
+            entry.state.pose = computePanelPoseInFrontOfViewer(*hmdWorld, 1.65f, lateralOffset, verticalOffset);
+        } else {
+            entry.state.pose = defaultSpawnPose(entry.state.anchor);
+        }
         entry.state.alpha = 1.0f;
         entry.state.curvature = 0.0f;
         entry.state.refreshRateFps = 60;
@@ -397,6 +410,52 @@ bool OverlayController::setVisible(OverlayId id, bool visible) {
     return true;
 }
 
+bool OverlayController::recenterOverlay(OverlayId id, float distanceMeters) {
+    TrackingAnchor anchor = TrackingAnchor::Hmd;
+    {
+        std::scoped_lock lock(mutex_);
+        const auto* entry = findEntryLocked(id);
+        if (!entry) {
+            return false;
+        }
+        anchor = entry->state.anchor;
+    }
+
+    Pose targetPose = defaultSpawnPose(anchor);
+    if (anchor == TrackingAnchor::World) {
+        if (const auto hmdWorld = vrBackend_.getAnchorWorldPose(TrackingAnchor::Hmd)) {
+            targetPose = computePanelPoseInFrontOfViewer(*hmdWorld, distanceMeters);
+        }
+    }
+
+    {
+        std::scoped_lock lock(mutex_);
+        auto* entry = findEntryLocked(id);
+        if (!entry) {
+            return false;
+        }
+        entry->state.pose = targetPose;
+        pushParamsLocked(*entry);
+    }
+    notifyStateChanged(id);
+    return true;
+}
+
+void OverlayController::setInputSuppressed(bool suppressed) {
+    inputSuppressed_.store(suppressed);
+    if (suppressed) {
+        interaction_.reset();
+    }
+}
+
+bool OverlayController::isInputSuppressed() const {
+    return inputSuppressed_.load();
+}
+
+uint64_t OverlayController::stateVersion() const {
+    return stateVersion_.load();
+}
+
 std::vector<OverlayState> OverlayController::getOverlaySnapshots() const {
     std::scoped_lock lock(mutex_);
     std::vector<OverlayState> out;
@@ -491,6 +550,7 @@ void OverlayController::handleWindowClosed(WindowHandle window) {
 }
 
 void OverlayController::notifyStateChanged(OverlayId id) {
+    stateVersion_.fetch_add(1);
     StateChangedCallback cb;
     {
         std::scoped_lock lock(mutex_);

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.25)
-project(UVROverlay VERSION 0.2.0 LANGUAGES CXX)
+project(UVROverlay VERSION 0.3.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -15,6 +15,7 @@ endif()
 
 # External dependencies (resolved via vcpkg manifest mode)
 find_package(Eigen3 CONFIG REQUIRED)
+find_package(imgui CONFIG REQUIRED)
 
 find_path(OPENVR_INCLUDE_DIR openvr.h REQUIRED)
 find_library(OPENVR_LIBRARY NAMES openvr_api REQUIRED)
@@ -25,7 +26,7 @@ set_target_properties(openvr::openvr PROPERTIES
 )
 
 # ---------------------------------------------------------------------------
-# 1. uvr_core: Pure C++20 domain library (ZERO Qt, Win32, or OpenVR headers!)
+# 1. uvr_core: Pure C++20 domain library (ZERO Qt, Win32, ImGui, or OpenVR!)
 #    Eigen3 is linked PRIVATE so math headers never leak downstream.
 # ---------------------------------------------------------------------------
 add_library(uvr_core STATIC
@@ -39,6 +40,8 @@ add_library(uvr_core STATIC
     src/core/InteractionController.cpp
     src/core/OverlayController.h
     src/core/OverlayController.cpp
+    src/core/VrMenuState.h
+    src/core/VrMenuState.cpp
 )
 target_include_directories(uvr_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/core")
 target_link_libraries(uvr_core PRIVATE Eigen3::Eigen)
@@ -77,7 +80,24 @@ target_link_libraries(uvr_capture_win32
 )
 
 # ---------------------------------------------------------------------------
-# 4. UVROverlay: Qt 6 Widgets Desktop UI & Composition Root
+# 4. uvr_vrmenu: Isolated Dear ImGui + D3D11 offscreen In-VR Menu host
+# ---------------------------------------------------------------------------
+add_library(uvr_vrmenu STATIC
+    src/vrmenu/ImGuiD3D11Surface.h
+    src/vrmenu/ImGuiD3D11Surface.cpp
+    src/vrmenu/VrMenuPresenter.h
+    src/vrmenu/VrMenuPresenter.cpp
+    src/vrmenu/VrMenuHost.h
+    src/vrmenu/VrMenuHost.cpp
+)
+target_include_directories(uvr_vrmenu PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/vrmenu")
+target_link_libraries(uvr_vrmenu
+    PUBLIC uvr_core
+    PRIVATE uvr_capture_win32 imgui::imgui d3d11
+)
+
+# ---------------------------------------------------------------------------
+# 5. UVROverlay: Qt 6 Widgets Desktop UI & Composition Root
 # ---------------------------------------------------------------------------
 if(UVR_BUILD_UI)
     find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets)
@@ -102,6 +122,7 @@ if(UVR_BUILD_UI)
         uvr_core
         uvr_vr_openvr
         uvr_capture_win32
+        uvr_vrmenu
         Qt6::Core
         Qt6::Gui
         Qt6::Widgets
@@ -128,7 +149,7 @@ if(UVR_BUILD_UI)
 endif()
 
 # ---------------------------------------------------------------------------
-# 5. uvr_tests: Headless GoogleTest suite (no SteamVR or GPU required!)
+# 6. uvr_tests: Headless GoogleTest suite (no SteamVR or GPU required!)
 # ---------------------------------------------------------------------------
 include(CTest)
 if(UVR_BUILD_TESTS AND BUILD_TESTING)
@@ -142,6 +163,7 @@ if(UVR_BUILD_TESTS AND BUILD_TESTING)
         tests/InteractionControllerTest.cpp
         tests/OverlayControllerTest.cpp
         tests/OpenVRMathTest.cpp
+        tests/VrMenuStateTest.cpp
     )
     target_include_directories(uvr_tests PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/tests"

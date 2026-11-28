@@ -23,7 +23,8 @@ struct Quat {
     float z = 0.0f;
 };
 
-// Intrinsic XYZ Euler angles in degrees, used strictly for desktop UI display/input.
+// Intrinsic YXZ Euler angles (Yaw -> Pitch -> Roll) in degrees for desktop/VR UI controls.
+// Yaw and Roll span [-180, 180] continuously without flipping at +-90; Pitch spans [-89, 89].
 struct EulerDegrees {
     float pitchX = 0.0f;
     float yawY = 0.0f;
@@ -58,5 +59,13 @@ Pose relativePose(const Pose& parentWorld, const Pose& childWorld);
 
 Vec3 transformPoint(const Pose& pose, const Vec3& localPoint);
 Vec3 worldToLocalPoint(const Pose& frameWorld, const Vec3& worldPoint);
+
+// Computes an upright world pose distanceMeters ahead of viewerWorldPose along horizontal forward,
+// optionally shifted right/up in the viewer's horizontal frame, facing directly back toward the viewer.
+Pose computePanelPoseInFrontOfViewer(
+    const Pose& viewerWorldPose,
+    float distanceMeters,
+    float rightOffsetMeters = 0.0f,
+    float upOffsetMeters = 0.0f);
 
 } // namespace uvr

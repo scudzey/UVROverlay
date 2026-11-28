@@ -28,6 +28,12 @@ bool isCapturableWindow(HWND hwnd) {
         return false;
     }
 
+    // Filter out tiny non-interactive helper windows (e.g., 14x14 monitor/tray stubs).
+    RECT rc{};
+    if (!GetWindowRect(hwnd, &rc) || (rc.right - rc.left) < 32 || (rc.bottom - rc.top) < 32) {
+        return false;
+    }
+
     return GetWindowTextLengthW(hwnd) > 0;
 }
 

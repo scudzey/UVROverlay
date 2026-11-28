@@ -33,9 +33,9 @@ int normalizeRefreshRateFps(int fps) {
 Pose defaultSpawnPose(TrackingAnchor anchor) {
     switch (anchor) {
     case TrackingAnchor::World:
-        return Pose{Vec3{0.0f, 1.4f, -1.2f}, Quat{}};
+        return Pose{Vec3{0.55f, 1.45f, -1.65f}, Quat{}};
     case TrackingAnchor::Hmd:
-        return Pose{Vec3{0.0f, 0.0f, -0.75f}, Quat{}};
+        return Pose{Vec3{0.0f, 0.0f, -1.35f}, Quat{}};
     case TrackingAnchor::LeftHand:
     case TrackingAnchor::RightHand:
         return Pose{Vec3{0.0f, 0.08f, 0.0f}, eulerDegreesToQuat(EulerDegrees{-80.0f, 0.0f, 0.0f})};
@@ -48,10 +48,11 @@ float defaultSpawnWidthMeters(TrackingAnchor anchor) {
     case TrackingAnchor::LeftHand:
     case TrackingAnchor::RightHand:
         return 0.30f;
-    case TrackingAnchor::World:
     case TrackingAnchor::Hmd:
+        return 0.85f;
+    case TrackingAnchor::World:
     default:
-        return 1.0f;
+        return 0.90f;
     }
 }
 

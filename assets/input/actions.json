@@ -21,6 +21,10 @@
       "type": "boolean"
     },
     {
+      "name": "/actions/overlay/in/ToggleMenu",
+      "type": "boolean"
+    },
+    {
       "name": "/actions/overlay/out/Haptic",
       "type": "vibration"
     }
@@ -50,10 +54,11 @@
       "language_tag": "en_US",
       "/actions/overlay": "UVROverlay Controls",
       "/actions/overlay/in/HandPose": "Controller Pose",
-      "/actions/overlay/in/GrabOverlay": "Grab / Move Overlay",
+      "/actions/overlay/in/GrabOverlay": "Grab / Move Overlay or Click Menu",
       "/actions/overlay/in/CycleTracking": "Cycle Tracking Anchor",
-      "/actions/overlay/in/AdjustOverlay": "Scale & Opacity Axis",
+      "/actions/overlay/in/AdjustOverlay": "Scale, Opacity & Menu Scroll Axis",
       "/actions/overlay/in/AdjustCommit": "Apply Scale / Opacity Step",
+      "/actions/overlay/in/ToggleMenu": "Toggle Floating In-VR Menu",
       "/actions/overlay/out/Haptic": "Hover Haptic Feedback"
     }
   ]

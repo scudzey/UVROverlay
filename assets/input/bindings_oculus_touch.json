@@ -59,6 +59,16 @@
             "position": { "output": "/actions/overlay/in/AdjustOverlay" },
             "click": { "output": "/actions/overlay/in/AdjustCommit" }
           }
+        },
+        {
+          "path": "/user/hand/left/input/x",
+          "mode": "button",
+          "inputs": { "click": { "output": "/actions/overlay/in/ToggleMenu" } }
+        },
+        {
+          "path": "/user/hand/right/input/a",
+          "mode": "button",
+          "inputs": { "click": { "output": "/actions/overlay/in/ToggleMenu" } }
         }
       ]
     }

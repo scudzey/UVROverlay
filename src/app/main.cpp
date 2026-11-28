@@ -3,6 +3,7 @@
 #include "OpenVRBackend.h"
 #include "OverlayController.h"
 #include "OverlayViewModel.h"
+#include "VrMenuHost.h"
 #include "WgcCaptureBackend.h"
 #include "WindowEnumerator.h"
 
@@ -34,7 +35,7 @@ int main(int argc, char* argv[]) {
 
     QApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("UVROverlay"));
-    app.setApplicationVersion(QStringLiteral("0.2.0"));
+    app.setApplicationVersion(QStringLiteral("0.3.0"));
 
     const auto manifestPath = getExecutableDirectory() / "assets" / "input" / "actions.json";
 
@@ -63,15 +64,18 @@ int main(int argc, char* argv[]) {
     uvr::capture::WgcCaptureBackend captureBackend(d3d);
     uvr::capture::WindowEnumerator windowEnumerator;
     uvr::OverlayController controller(vrBackend, captureBackend);
+    uvr::vrmenu::VrMenuHost vrMenu(d3d, vrBackend, controller, windowEnumerator);
     uvr::ui::OverlayViewModel viewModel(controller, windowEnumerator);
     uvr::ui::MainWindow mainWindow(viewModel);
 
     controller.start();
+    vrMenu.start();
     mainWindow.show();
 
     const int exitCode = app.exec();
 
     // Deterministic, deadlock-free shutdown order.
+    vrMenu.stop();
     controller.stop();
     controller.removeAllOverlays();
     captureBackend.stopAll();

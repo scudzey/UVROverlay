@@ -37,6 +37,7 @@ bool OpenVRInput::initialize(const std::filesystem::path& actionManifestPath, st
     input->GetActionHandle("/actions/overlay/in/CycleTracking", &cycleAnchorAction_);
     input->GetActionHandle("/actions/overlay/in/AdjustOverlay", &adjustAxisAction_);
     input->GetActionHandle("/actions/overlay/in/AdjustCommit", &adjustCommitAction_);
+    input->GetActionHandle("/actions/overlay/in/ToggleMenu", &toggleMenuAction_);
     input->GetActionHandle("/actions/overlay/out/Haptic", &hapticAction_);
 
     initialized_ = (actionSet_ != vr::k_ulInvalidActionSetHandle);
@@ -57,6 +58,16 @@ void OpenVRInput::poll(
         return;
     }
 
+    // Throttle UpdateActionState() to at most once every 8 ms so OverlayController and VrMenuHost
+    // share a coherent action snapshot instead of racing OpenVR's internal bChanged state.
+    const auto now = std::chrono::steady_clock::now();
+    if (lastPollTime_.time_since_epoch().count() != 0 &&
+        (now - lastPollTime_) < std::chrono::milliseconds(8)) {
+        outLeft = cachedLeft_;
+        outRight = cachedRight_;
+        return;
+    }
+
     vr::VRActiveActionSet_t activeSet{};
     activeSet.ulActionSet = actionSet_;
     activeSet.ulRestrictedToDevice = vr::k_ulInvalidInputValueHandle;
@@ -66,8 +77,11 @@ void OpenVRInput::poll(
         return;
     }
 
-    pollHand(leftHandSource_, origin, outLeft);
-    pollHand(rightHandSource_, origin, outRight);
+    pollHand(leftHandSource_, origin, cachedLeft_);
+    pollHand(rightHandSource_, origin, cachedRight_);
+    lastPollTime_ = now;
+    outLeft = cachedLeft_;
+    outRight = cachedRight_;
 }
 
 void OpenVRInput::pollHand(
@@ -118,6 +132,14 @@ void OpenVRInput::pollHand(
         if (input->GetDigitalActionData(adjustCommitAction_, &commitData, sizeof(commitData), handSource) == vr::VRInputError_None &&
             commitData.bActive) {
             outState.adjustPressed = commitData.bState;
+        }
+    }
+
+    if (toggleMenuAction_ != vr::k_ulInvalidActionHandle) {
+        vr::InputDigitalActionData_t menuData{};
+        if (input->GetDigitalActionData(toggleMenuAction_, &menuData, sizeof(menuData), handSource) == vr::VRInputError_None &&
+            menuData.bActive) {
+            outState.toggleMenuPressed = menuData.bState;
         }
     }
 }

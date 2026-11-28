@@ -1,12 +1,19 @@
 {
   "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
   "name": "uvr-overlay",
-  "version-semver": "0.2.0",
+  "version-semver": "0.3.0",
   "builtin-baseline": "ba33ef1a2fb3c6519e819cd767bb8fd1677f1323",
   "dependencies": [
     "eigen3",
     "openvr",
-    "gtest"
+    "gtest",
+    {
+      "name": "imgui",
+      "default-features": false,
+      "features": [
+        "dx11-binding"
+      ]
+    }
   ],
   "features": {
     "ui": {

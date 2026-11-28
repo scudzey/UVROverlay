@@ -157,7 +157,7 @@ void InteractionController::updateHand(
 
     // 3. Edge-triggered quadrant adjust (top = scale, bottom = opacity).
     if (input.adjustPressed && !hand.prevAdjustPressed) {
-        constexpr float kDeadzone = 0.2f;
+        constexpr float kDeadzone = 0.45f;
         constexpr float kWidthStep = 0.05f;
         constexpr float kAlphaStep = 0.05f;
         if (input.adjustAxis.y > kDeadzone) {

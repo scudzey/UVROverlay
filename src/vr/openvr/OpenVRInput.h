@@ -2,6 +2,7 @@
 
 #include "IVROverlayBackend.h"
 
+#include <chrono>
 #include <filesystem>
 #include <string>
 
@@ -37,7 +38,13 @@ private:
     vr::VRActionHandle_t cycleAnchorAction_ = vr::k_ulInvalidActionHandle;
     vr::VRActionHandle_t adjustAxisAction_ = vr::k_ulInvalidActionHandle;
     vr::VRActionHandle_t adjustCommitAction_ = vr::k_ulInvalidActionHandle;
+    vr::VRActionHandle_t toggleMenuAction_ = vr::k_ulInvalidActionHandle;
     vr::VRActionHandle_t hapticAction_ = vr::k_ulInvalidActionHandle;
+
+    // Coherent action-state cache prevents dual-thread UpdateActionState() races.
+    std::chrono::steady_clock::time_point lastPollTime_{};
+    ControllerActionState cachedLeft_{};
+    ControllerActionState cachedRight_{};
 };
 
 } // namespace uvr::openvr

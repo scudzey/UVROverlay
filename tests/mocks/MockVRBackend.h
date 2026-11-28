@@ -35,6 +35,43 @@ public:
         return h;
     }
 
+    DashboardOverlayHandles createDashboardOverlay(
+        std::string_view key,
+        std::string_view friendlyName,
+        uint32_t /*widthPx*/,
+        uint32_t /*heightPx*/) override {
+        std::scoped_lock lock(mutex_);
+        const VROverlayHandle mainH = nextHandle_++;
+        const VROverlayHandle thumbH = nextHandle_++;
+        createdKeys_[mainH] = std::string(key);
+        createdNames_[mainH] = std::string(friendlyName);
+        return DashboardOverlayHandles{mainH, thumbH};
+    }
+
+    bool isDashboardVisible() const override {
+        std::scoped_lock lock(mutex_);
+        return dashboardVisible_;
+    }
+
+    std::vector<OverlayPointerEvent> pollOverlayEvents(
+        VROverlayHandle /*handle*/,
+        uint32_t /*surfaceHeightPx*/) override {
+        std::scoped_lock lock(mutex_);
+        auto events = std::move(queuedEvents_);
+        queuedEvents_.clear();
+        return events;
+    }
+
+    std::optional<RaycastHit> raycastOverlay(
+        VROverlayHandle handle,
+        const Pose& /*rayOriginPose*/) override {
+        std::scoped_lock lock(mutex_);
+        if (auto it = raycastHits_.find(handle); it != raycastHits_.end()) {
+            return it->second;
+        }
+        return std::nullopt;
+    }
+
     void destroyOverlay(VROverlayHandle handle) override {
         std::scoped_lock lock(mutex_);
         destroyedHandles_.push_back(handle);
@@ -115,6 +152,9 @@ public:
     std::vector<RecordedHaptic> haptics_;
     int textureSubmitCount_ = 0;
     int pollInputCount_ = 0;
+    bool dashboardVisible_ = false;
+    std::vector<OverlayPointerEvent> queuedEvents_;
+    std::map<VROverlayHandle, RaycastHit> raycastHits_;
 };
 
 } // namespace uvr::test
