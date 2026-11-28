@@ -259,6 +259,7 @@ if(UVR_BUILD_TESTS AND BUILD_TESTING)
         tests/OpenVRMathTest.cpp
         tests/VrMenuStateTest.cpp
         tests/UserJourneyTest.cpp
+        tests/VrMenuRenderTest.cpp
     )
     target_include_directories(uvr_tests PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/tests"
@@ -267,7 +268,10 @@ if(UVR_BUILD_TESTS AND BUILD_TESTING)
     )
     target_link_libraries(uvr_tests PRIVATE
         uvr_core
+        uvr_capture_win32
+        uvr_vrmenu
         GTest::gtest_main
+        d3d11
     )
 
     if(MSVC AND UVR_ENABLE_ASAN)
@@ -284,4 +288,34 @@ if(UVR_BUILD_TESTS AND BUILD_TESTING)
 
     include(GoogleTest)
     gtest_discover_tests(uvr_tests)
+
+    if(UVR_BUILD_UI)
+        add_executable(uvr_ui_tests
+            src/ui/OverlayViewModel.h
+            src/ui/OverlayViewModel.cpp
+            src/ui/MainWindow.h
+            src/ui/MainWindow.cpp
+            src/ui/MainWindow.ui
+            src/ui/WindowSelectDialog.h
+            src/ui/WindowSelectDialog.cpp
+            src/ui/WindowSelectDialog.ui
+            tests/mocks/MockVRBackend.h
+            tests/mocks/MockCaptureBackend.h
+            tests/OverlayViewModelTest.cpp
+        )
+        set_target_properties(uvr_ui_tests PROPERTIES
+            AUTOMOC ON
+            AUTOUIC ON
+        )
+        target_include_directories(uvr_ui_tests PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/src/ui"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests"
+        )
+        target_link_libraries(uvr_ui_tests PRIVATE
+            uvr_core
+            Qt6::Widgets
+            GTest::gtest_main
+        )
+        gtest_discover_tests(uvr_ui_tests)
+    endif()
 endif()
